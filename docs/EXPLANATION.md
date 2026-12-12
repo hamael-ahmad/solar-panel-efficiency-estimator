@@ -3,7 +3,7 @@
 > **Who this is for:** every team member, especially anyone who has never written C++ before.
 > **What this is:** a living document. After every step, we add what we built, why we built it,
 > and how it works.
-> **Last updated:** 12 December 2026 — after Step 4.
+> **Last updated:** 12 December 2026 — after Step 5.
 
 **Course:** Fundamentals of Computer Programming  
 **Section:** BSAI-3A · **Submitted to:** Sahar Arshad  
@@ -19,13 +19,14 @@
 4. [Step 1 code, explained line by line](#4-step-1-code-explained-line-by-line)
 5. [Step 2 — build and run scripts](#5-step-2--build-and-run-scripts)
 6. [Step 4 — data structures and menu](#6-step-4--data-structures-and-menu)
-7. [C++ words you will hear](#7-c-words-you-will-hear)
-8. [The mathematics — how we estimate solar energy](#8-the-mathematics--how-we-estimate-solar-energy)
-9. [How we check that the program is correct](#9-how-we-check-that-the-program-is-correct)
-10. [Progress log](#10-progress-log)
-11. [Questions friends and teachers may ask](#11-questions-friends-and-teachers-may-ask)
-12. [The one-minute team explanation](#12-the-one-minute-team-explanation)
-13. [What comes next](#13-what-comes-next)
+7. [Step 5 — calculation engine](#7-step-5--calculation-engine)
+8. [C++ words you will hear](#8-c-words-you-will-hear)
+9. [The mathematics — how we estimate solar energy](#9-the-mathematics--how-we-estimate-solar-energy)
+10. [How we check that the program is correct](#10-how-we-check-that-the-program-is-correct)
+11. [Progress log](#11-progress-log)
+12. [Questions friends and teachers may ask](#12-questions-friends-and-teachers-may-ask)
+13. [The one-minute team explanation](#13-the-one-minute-team-explanation)
+14. [What comes next](#14-what-comes-next)
 
 ---
 
@@ -59,10 +60,10 @@ There are two planned interfaces:
 2. **Web application** — the same formulas in a visual browser interface, built after the console
    version is complete.
 
-**Current status:** the program now loads all eight city profiles, orientation data, weather
-presets, and month data into real structures. The main menu is active and every option opens its
-own feature screen. The actual formulas are added in Step 5. The quick formula reference is in
-[`docs/FORMULAS.md`](FORMULAS.md).
+**Current status:** the calculation engine is implemented and verified. It computes daily,
+monthly, and yearly energy from the city data, panel configuration, tilt, orientation, and
+performance ratio. The menu screens are still placeholders; Step 6 connects the first one to the
+engine. The quick formula reference is in [`docs/FORMULAS.md`](FORMULAS.md).
 
 ---
 
@@ -957,7 +958,271 @@ Choosing option 1 shows:
 
 ---
 
-## 7. C++ words you will hear
+## 7. Step 5 — calculation engine
+
+**Date:** Saturday, 12 December 2026  
+**Goal:** turn the formulas from the reference sheet into tested C++ functions.
+
+### 7.1 The calculation pipeline
+
+The engine follows one clear path:
+
+```text
+PanelConfig + CityProfile
+        │
+        ├── system size in kW
+        ├── tilt factor
+        ├── orientation factor
+        ├── performance ratio
+        │
+        ▼
+   daily kWh ──► monthly kWh[12] ──► yearly kWh
+```
+
+Every formula lives in a small function. The menu does not contain any mathematics; it only calls
+these functions.
+
+### 7.2 New constants
+
+```cpp
+const double PI = 3.14159265358979323846;
+const double SYSTEM_DERATE = 0.85;
+```
+
+`PI` converts degrees to radians because C++'s `cos()` expects radians:
+
+```text
+radians = degrees × PI / 180
+```
+
+`SYSTEM_DERATE` is the default performance ratio: 85% of ideal output.
+
+### 7.3 System size
+
+```cpp
+double systemSizeKW(const PanelConfig& config) {
+    return config.panelWatts * config.panelCount / 1000.0;
+}
+```
+
+Example: `550 × 10 / 1000 = 5.5 kW`.
+
+The `const PanelConfig&` parameter passes the configuration without copying it. The `&` means
+reference; `const` promises the function will not modify it.
+
+### 7.4 Tilt factor
+
+```cpp
+double tiltFactorFor(double tilt, double latitude) {
+    double optimalTilt = fabs(latitude);
+    double difference = tilt - optimalTilt;
+    double radians = difference * PI / 180.0;
+    double factor = cos(radians);
+
+    if (factor < 0.0) factor = 0.0;
+    if (factor > 1.0) factor = 1.0;
+
+    return factor;
+}
+```
+
+- `fabs(latitude)` takes the absolute value.
+- `difference` is how far the panel is from the best fixed tilt.
+- `cos()` converts that angular difference into a 0–1 factor.
+- The two `if` statements clamp the result.
+
+For Islamabad at 34°:
+
+```text
+difference = 34 − 33.6844 = 0.3156°
+factor = cos(0.3156°) ≈ 0.999985
+```
+
+### 7.5 Orientation and weather factors
+
+```cpp
+double orientationFactorFor(int orientationIndex) {
+    if (orientationIndex < 0 || orientationIndex >= NUM_ORIENTATIONS) {
+        return 0.0;
+    }
+    return ORIENTATION_FACTORS[orientationIndex];
+}
+
+double weatherFactorFor(int weatherIndex) {
+    if (weatherIndex < 0 || weatherIndex >= NUM_WEATHER) {
+        return 1.0;
+    }
+    return WEATHER_FACTORS[weatherIndex];
+}
+```
+
+The bounds checks prevent an invalid index from reading outside the array.
+
+`weatherFactorFor` is not used in city-profile mode because the city sun hours already include
+cloud effects. It will be used for manual weather mode later.
+
+### 7.6 Daily energy
+
+```cpp
+double calculateDaily(const PanelConfig& config, double latitude,
+                      double sunHours, double weatherFactor = 1.0) {
+    return systemSizeKW(config)
+         * sunHours
+         * tiltFactorFor(config.tilt, latitude)
+         * orientationFactorFor(config.orientationIndex)
+         * weatherFactor
+         * SYSTEM_DERATE;
+}
+```
+
+The default `weatherFactor = 1.0` means “no extra weather reduction”. City profiles use the
+default; manual mode will pass the selected weather factor explicitly.
+
+Example for Islamabad, 5.5 kW, 34°, South:
+
+```text
+5.5 × 4.64 × 1.00 × 1.00 × 1.00 × 0.85 = 21.69 kWh/day
+```
+
+### 7.7 Monthly energy
+
+```cpp
+double calculateMonthly(const PanelConfig& config, const CityProfile& city,
+                        int monthIndex) {
+    if (monthIndex < 0 || monthIndex >= NUM_MONTHS) {
+        return 0.0;
+    }
+    return calculateDaily(config, city.latitude, city.monthlySun[monthIndex])
+         * MONTH_DAYS[monthIndex];
+}
+```
+
+Each month uses its own sun hours and its own number of days. January uses 3.01 h/day × 31 days;
+May uses 6.08 h/day × 31 days.
+
+### 7.8 Yearly energy
+
+```cpp
+double calculateAnnual(const PanelConfig& config, const CityProfile& city) {
+    double total = 0.0;
+
+    for (int month = 0; month < NUM_MONTHS; ++month) {
+        total += calculateMonthly(config, city, month);
+    }
+
+    return total;
+}
+```
+
+The `for` loop visits all twelve months and adds each monthly value to `total`.
+
+### 7.9 Filling a `Result`
+
+```cpp
+void calculateResult(Result& result, const PanelConfig& config,
+                     const CityProfile& city) {
+    result.config = config;
+    result.dailyKWh = calculateDaily(config, city.latitude, city.annualSun);
+    result.annualKWh = 0.0;
+
+    for (int month = 0; month < NUM_MONTHS; ++month) {
+        result.monthlyKWh[month] = calculateMonthly(config, city, month);
+        result.annualKWh += result.monthlyKWh[month];
+    }
+
+    double idealDaily = systemSizeKW(config) * city.annualSun;
+    result.performance = (idealDaily > 0.0)
+        ? (result.dailyKWh / idealDaily) * 100.0
+        : 0.0;
+}
+```
+
+This one function fills every field of the `Result` structure:
+
+- a copy of the configuration,
+- daily energy from the annual average sun hours,
+- all twelve monthly values,
+- the yearly total,
+- the performance percentage.
+
+The ternary operator `condition ? valueIfTrue : valueIfFalse` avoids dividing by zero.
+
+### 7.10 Self-test mode
+
+The program now accepts a command-line flag:
+
+```bash
+./run.sh --test
+```
+
+`main` checks the argument before printing the menu:
+
+```cpp
+int main(int argc, char* argv[]) {
+    if (argc > 1 && string(argv[1]) == "--test") {
+        return runEngineTests();
+    }
+    // normal menu...
+}
+```
+
+The self-test runs the three parity vectors from
+[`FORMULAS.md`](FORMULAS.md#9-parity-test-vectors--c-and-web-must-match):
+
+| Test | Tilt | Direction | Expected daily | Expected annual | Result |
+|---|---:|---|---:|---:|---|
+| 1 | 34° | South | 21.69 kWh | 7,926.30 kWh | **PASS** |
+| 2 | 0° | South | 18.05 kWh | 6,595.61 kWh | **PASS** |
+| 3 | 34° | East | 17.35 kWh | 6,341.04 kWh | **PASS** |
+
+Actual output:
+
+```text
+==============================================================================
+ CALCULATION ENGINE SELF-TEST
+==============================================================================
+ City    : Islamabad
+ System  : 550 W x 10 = 5.5 kW
+ Derate  : 0.85
+------------------------------------------------------------------------------
+ Test 1: 34 deg, South
+   Daily  : 21.69 kWh  (expected 21.69)
+   Annual : 7926.30 kWh  (expected 7926.30)
+   Status : PASS
+...
+ Result: 3 of 3 tests passed.
+==============================================================================
+```
+
+The function returns `0` when all three pass and `1` when any test fails. That makes it usable as
+an automated check.
+
+### 7.11 Why the self-test matters
+
+The menu screens are still placeholders. Without the self-test, we would have no way to know
+whether the engine is correct until Step 6 is finished.
+
+The self-test gives us:
+
+- a repeatable correctness check,
+- protection against accidentally changing a formula later,
+- the exact same test values the web app must reproduce,
+- a quick demonstration for the viva.
+
+### 7.12 What we learned
+
+- How to translate a formula into a small C++ function.
+- Why parameters are passed by `const` reference.
+- How degrees are converted to radians for `cos()`.
+- How to clamp a factor to a valid range.
+- How to build monthly and yearly totals with loops.
+- How to fill a struct through a reference parameter.
+- How to add a command-line test mode without disturbing the menu.
+- Why automated tests are useful even in a small course project.
+
+---
+
+## 8. C++ words you will hear
 
 | Word | Simple meaning |
 |---|---|
@@ -998,12 +1263,12 @@ These will appear in the next steps.
 
 ---
 
-## 8. The mathematics — how we estimate solar energy
+## 9. The mathematics — how we estimate solar energy
 
 This section explains where each formula comes from. Read it slowly; every symbol is defined.
 A shorter quick-reference version is available in [`FORMULAS.md`](FORMULAS.md).
 
-### 8.1 Units first
+### 9.1 Units first
 
 Solar calculations mix several units. Confusing them is the most common mistake.
 
@@ -1026,7 +1291,7 @@ energy (kWh) = power (kW) × time (hours)
 
 That is why the daily formula multiplies **kW** by **hours**.
 
-### 8.2 System size
+### 9.2 System size
 
 First we convert the panel setup into kilowatts:
 
@@ -1048,7 +1313,7 @@ This is the **rated** size. It is the maximum under Standard Test Conditions: 1,
 sunlight and 25 °C panel temperature. Real conditions are usually different, which is why we apply
 correction factors.
 
-### 8.3 Peak sun hours
+### 9.3 Peak sun hours
 
 The sun does not shine at a constant 1,000 W/m² all day. It rises, strengthens, and sets. To make
 the math simple, we convert the whole day's sunlight into **equivalent full-sun hours**:
@@ -1087,7 +1352,7 @@ For Islamabad, the average is about 16.7 MJ/m²/day:
 
 This is why the city profile for Islamabad says **4.64 h/day**.
 
-### 8.4 Tilt factor — and how we made the formula
+### 9.4 Tilt factor — and how we made the formula
 
 A panel produces the most when sunlight hits it as directly as possible.
 
@@ -1154,7 +1419,7 @@ is lower, so a steeper panel is better.
 the year, the time of day, and the sun's east-to-west path. Our model is good for comparing
 configurations, not for a professional site survey.
 
-### 8.5 Orientation factor
+### 9.5 Orientation factor
 
 The compass direction also matters. In Pakistan, south-facing panels receive the most annual
 sunlight because the sun spends most of its time in the southern part of the sky.
@@ -1175,7 +1440,7 @@ We use these rule-of-thumb factors:
 These numbers are **engineering approximations**, not exact physics. They can be adjusted if we
 find better local data. Their purpose is to rank configurations sensibly.
 
-### 8.6 Weather factor
+### 9.6 Weather factor
 
 Weather affects output: clouds block sunlight, rain reduces it further, and haze or smog scatters
 light.
@@ -1203,7 +1468,7 @@ city profile mode   → weather is already inside the sun-hour data → do not a
 manual mode         → user gives clear-sky hours → apply the weather factor
 ```
 
-### 8.7 Performance ratio (system derate)
+### 9.7 Performance ratio (system derate)
 
 No real solar system delivers 100% of its rated power. Energy is lost in several places:
 
@@ -1239,7 +1504,7 @@ PR = 0.85
 That means we expect the system to deliver **85%** of its ideal output. The user can change this
 later through inverter and loss inputs.
 
-### 8.8 The daily energy formula
+### 9.8 The daily energy formula
 
 Now we combine everything:
 
@@ -1277,7 +1542,7 @@ daily kWh = 5.5 × 4.64 × 1.00 × 1.00 × 0.85
 
 So this system should produce about **21.7 kWh per day** on an average day.
 
-### 8.9 Monthly and yearly energy
+### 9.9 Monthly and yearly energy
 
 A year is not 365 identical days. Each month has different sun hours and a different number of
 days. So we calculate each month separately:
@@ -1330,7 +1595,7 @@ This is close to the 21.69 estimate from the annual average sun hours. The small
 because months have different lengths and different sunlight. Using the monthly table is more
 accurate.
 
-### 8.10 Performance ratio check
+### 9.10 Performance ratio check
 
 The performance ratio tells us what fraction of the ideal output we actually got:
 
@@ -1349,7 +1614,7 @@ ratio = 21.69 / 25.52 = 0.85 = 85%
 This matches our chosen PR, which is a good sanity check. If the number came out above 100%, we
 would know there is a bug (or double counting).
 
-### 8.11 Comparing configurations
+### 9.11 Comparing configurations
 
 To find the best setup, we do the same calculation for each configuration and compare the annual
 results.
@@ -1383,7 +1648,7 @@ What this table teaches:
 - The “best” configuration is the one with the highest annual kWh, not necessarily the cheapest.
   Cost and payback can be added as extra comparison columns.
 
-### 8.12 Money and environmental formulas (planned optional features)
+### 9.12 Money and environmental formulas (planned optional features)
 
 These are not part of the first working version, but they are useful for the final demo.
 
@@ -1477,7 +1742,7 @@ inverter kW = peak load in watts × 1.25 / 1,000
 
 The **1.25** is a safety margin for surge currents when appliances start.
 
-### 8.13 What the model ignores
+### 9.13 What the model ignores
 
 We must be honest about limitations:
 
@@ -1494,7 +1759,7 @@ The tool is for **learning and comparing options**, not for signing a installati
 
 ---
 
-## 9. How we check that the program is correct
+## 10. How we check that the program is correct
 
 We do not trust a program just because it runs. We compare it with hand calculations.
 
@@ -1551,7 +1816,7 @@ problem.
 
 ---
 
-## 10. Progress log
+## 11. Progress log
 
 ### Done
 
@@ -1580,11 +1845,13 @@ problem.
   - Wired all nine menu options to their feature screens.
   - Build verified with **zero warnings**.
 
-### Next
+- [x] **Step 5 — Calculation engine**
+  - Added `systemSizeKW`, `tiltFactorFor`, `orientationFactorFor`, and `weatherFactorFor`.
+  - Added `calculateDaily`, `calculateMonthly`, `calculateAnnual`, and `calculateResult`.
+  - Added the `./run.sh --test` self-test mode.
+  - All three parity vectors passed with **zero warnings**.
 
-- [ ] **Step 5 — Weather data and calculation engine**
-  - City monthly sun hours for all eight cities.
-  - Tilt, orientation, performance ratio, daily/monthly/annual formulas.
+### Next
 
 - [ ] **Step 6 — Quick estimate screen**
 - [ ] **Step 7 — Configuration comparison and best setup**
@@ -1598,7 +1865,7 @@ This log gets updated after every working session. If a step is not checked, it 
 
 ---
 
-## 11. Questions friends and teachers may ask
+## 12. Questions friends and teachers may ask
 
 ### “Why C++? Why not Python?”
 
@@ -1662,7 +1929,7 @@ You do not need to memorise every line of code, but you should understand why ea
 
 ---
 
-## 12. The one-minute team explanation
+## 13. The one-minute team explanation
 
 If someone asks what our project does, say this:
 
@@ -1677,18 +1944,17 @@ That is the project in under a minute.
 
 ---
 
-## 13. What comes next
+## 14. What comes next
 
-**Step 4 is complete.** We now have:
+**Step 5 is complete.** We now have:
 
-- `CityProfile`, `PanelConfig`, and `Result` structures.
-- All eight city profiles, eight orientations, five weather presets, and month data.
-- Validated integer and decimal input helpers.
-- A working menu that dispatches to each feature screen.
-- `docs/FORMULAS.md` as the calculation reference.
+- All the data structures and city data from Step 4.
+- A working calculation engine with tilt, orientation, weather, daily, monthly, and yearly functions.
+- A verified self-test mode: `./run.sh --test`.
+- Three passing parity vectors that the web app must match later.
 
-**Step 5** adds the calculation engine: tilt factor, orientation factor, performance ratio, and the
-daily, monthly, and yearly energy functions that fill the `Result` structure.
+**Step 6** connects the engine to the Quick Estimate screen: choose a city, enter the panel
+configuration, and display the daily, monthly, and yearly results.
 
 Every time we finish a step, this guide gets a new entry in the progress log, and the relevant
 section is expanded with the code we actually wrote.

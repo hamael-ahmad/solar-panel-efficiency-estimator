@@ -34,7 +34,7 @@ using namespace std;
 // Constants
 // ---------------------------------------------------------------------------
 const string PROJECT_TITLE = "SOLAR PANEL EFFICIENCY ESTIMATOR";
-const string PROJECT_VERSION = "v0.2 - Data Structures and Menu";
+const string PROJECT_VERSION = "v0.3 - Calculation Engine";
 const int LINE_WIDTH = 78;
 
 const int NUM_MONTHS = 12;
@@ -42,6 +42,9 @@ const int NUM_CITIES = 8;
 const int NUM_ORIENTATIONS = 8;
 const int NUM_WEATHER = 5;
 const int MAX_CONFIGS = 10;
+
+const double PI = 3.14159265358979323846;
+const double SYSTEM_DERATE = 0.85;
 
 // ---------------------------------------------------------------------------
 // Data structures
@@ -226,6 +229,90 @@ void waitForEnter() {
 }
 
 // ---------------------------------------------------------------------------
+// Calculation engine
+// ---------------------------------------------------------------------------
+
+double systemSizeKW(const PanelConfig& config) {
+    return config.panelWatts * config.panelCount / 1000.0;
+}
+
+double tiltFactorFor(double tilt, double latitude) {
+    double optimalTilt = fabs(latitude);
+    double difference = tilt - optimalTilt;
+    double radians = difference * PI / 180.0;
+    double factor = cos(radians);
+
+    if (factor < 0.0) {
+        factor = 0.0;
+    }
+    if (factor > 1.0) {
+        factor = 1.0;
+    }
+    return factor;
+}
+
+double orientationFactorFor(int orientationIndex) {
+    if (orientationIndex < 0 || orientationIndex >= NUM_ORIENTATIONS) {
+        return 0.0;
+    }
+    return ORIENTATION_FACTORS[orientationIndex];
+}
+
+// City profiles already include real weather. This function is for manual mode.
+double weatherFactorFor(int weatherIndex) {
+    if (weatherIndex < 0 || weatherIndex >= NUM_WEATHER) {
+        return 1.0;
+    }
+    return WEATHER_FACTORS[weatherIndex];
+}
+
+double calculateDaily(const PanelConfig& config, double latitude,
+                      double sunHours, double weatherFactor = 1.0) {
+    return systemSizeKW(config)
+         * sunHours
+         * tiltFactorFor(config.tilt, latitude)
+         * orientationFactorFor(config.orientationIndex)
+         * weatherFactor
+         * SYSTEM_DERATE;
+}
+
+double calculateMonthly(const PanelConfig& config, const CityProfile& city,
+                        int monthIndex) {
+    if (monthIndex < 0 || monthIndex >= NUM_MONTHS) {
+        return 0.0;
+    }
+    return calculateDaily(config, city.latitude, city.monthlySun[monthIndex])
+         * MONTH_DAYS[monthIndex];
+}
+
+double calculateAnnual(const PanelConfig& config, const CityProfile& city) {
+    double total = 0.0;
+
+    for (int month = 0; month < NUM_MONTHS; ++month) {
+        total += calculateMonthly(config, city, month);
+    }
+
+    return total;
+}
+
+void calculateResult(Result& result, const PanelConfig& config,
+                     const CityProfile& city) {
+    result.config = config;
+    result.dailyKWh = calculateDaily(config, city.latitude, city.annualSun);
+    result.annualKWh = 0.0;
+
+    for (int month = 0; month < NUM_MONTHS; ++month) {
+        result.monthlyKWh[month] = calculateMonthly(config, city, month);
+        result.annualKWh += result.monthlyKWh[month];
+    }
+
+    double idealDaily = systemSizeKW(config) * city.annualSun;
+    result.performance = (idealDaily > 0.0)
+        ? (result.dailyKWh / idealDaily) * 100.0
+        : 0.0;
+}
+
+// ---------------------------------------------------------------------------
 // Feature screens
 // Each feature is wired into the menu now and will be filled in later.
 // ---------------------------------------------------------------------------
@@ -277,16 +364,89 @@ void runDemo() {
 }
 
 // ---------------------------------------------------------------------------
+// Engine self-test
+// Run with: ./run.sh --test
+// ---------------------------------------------------------------------------
+int runEngineTests() {
+    printLine();
+    cout << " CALCULATION ENGINE SELF-TEST\n";
+    printLine();
+    cout << " City    : Islamabad\n";
+    cout << " System  : 550 W x 10 = 5.5 kW\n";
+    cout << " Derate  : " << fixed << setprecision(2) << SYSTEM_DERATE << "\n";
+    printLine('-');
+
+    struct EngineTest {
+        string name;
+        double tilt;
+        int orientationIndex;
+        double expectedDaily;
+        double expectedAnnual;
+    };
+
+    // Orientation index 0 = South, 3 = East.
+    // CITIES[2] is Islamabad.
+    const EngineTest tests[3] = {
+        {"34 deg, South", 34.0, 0, 21.69, 7926.30},
+        {" 0 deg, South", 0.0, 0, 18.05, 6595.61},
+        {"34 deg, East ", 34.0, 3, 17.35, 6341.04}
+    };
+
+    int passed = 0;
+
+    for (int i = 0; i < 3; ++i) {
+        PanelConfig config;
+        config.name = "Engine test";
+        config.panelWatts = 550.0;
+        config.panelCount = 10;
+        config.tilt = tests[i].tilt;
+        config.orientationIndex = tests[i].orientationIndex;
+
+        Result result;
+        calculateResult(result, config, CITIES[2]);
+
+        double dailyError = fabs(result.dailyKWh - tests[i].expectedDaily)
+                          / tests[i].expectedDaily * 100.0;
+        double annualError = fabs(result.annualKWh - tests[i].expectedAnnual)
+                           / tests[i].expectedAnnual * 100.0;
+        bool pass = (dailyError <= 1.0 && annualError <= 1.0);
+
+        cout << " Test " << (i + 1) << ": " << tests[i].name << "\n";
+        cout << "   Daily  : " << fixed << setprecision(2)
+             << result.dailyKWh << " kWh  (expected "
+             << tests[i].expectedDaily << ")\n";
+        cout << "   Annual : " << fixed << setprecision(2)
+             << result.annualKWh << " kWh  (expected "
+             << tests[i].expectedAnnual << ")\n";
+        cout << "   Status : " << (pass ? "PASS" : "FAIL") << "\n\n";
+
+        if (pass) {
+            ++passed;
+        }
+    }
+
+    printLine('-');
+    cout << " Result: " << passed << " of 3 tests passed.\n";
+    printLine();
+
+    return (passed == 3) ? 0 : 1;
+}
+
+// ---------------------------------------------------------------------------
 // Program entry point
 // ---------------------------------------------------------------------------
-int main() {
+int main(int argc, char* argv[]) {
+    if (argc > 1 && string(argv[1]) == "--test") {
+        return runEngineTests();
+    }
+
     printBanner();
 
     cout << "\n Data loaded: " << NUM_CITIES << " cities, "
          << NUM_ORIENTATIONS << " orientations, "
          << NUM_WEATHER << " weather presets, "
          << MAX_CONFIGS << " configuration slots.\n";
-    cout << " The real menu is active. Calculations will be added in Step 5.\n";
+    cout << " Calculation engine ready. Verify with: ./run.sh --test\n";
 
     int choice = -1;
 

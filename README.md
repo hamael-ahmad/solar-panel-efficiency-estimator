@@ -16,13 +16,13 @@ reference, see [`docs/FORMULAS.md`](docs/FORMULAS.md).
 
 ## Status
 
-**Steps 1–4 complete — data structures, city data, and a working menu.**
+**Steps 1–5 complete — data structures, city data, a working menu, and a verified
+calculation engine.**
 
-The program now loads **8 city profiles, 8 orientations, and 5 weather presets**, and
-every menu option is wired to its feature screen. The actual calculations arrive in
-Step 5, then each screen is filled in step by step. Building and running are
-one-command operations, and all formulas are documented for the console and web
-versions.
+The program loads **8 city profiles, 8 orientations, and 5 weather presets**, and the
+engine now calculates daily, monthly, and yearly energy using the tilt, orientation,
+and performance factors. Run `./run.sh --test` to verify the three hand-checked parity
+vectors. The feature screens are filled in from Step 6 onward.
 
 ---
 
@@ -111,6 +111,15 @@ chmod +x build.sh run.sh
 
 On Windows, these Bash scripts are not needed. Create a **Console Application** in
 Code::Blocks or Visual Studio, add `solar_estimator.cpp`, and press **Build & Run**.
+
+### Test the calculation engine
+
+```bash
+./run.sh --test
+```
+
+This runs three hand-calculated cases and prints `PASS` or `FAIL` for each. The program
+returns exit code `0` only when all three pass.
 
 ---
 
