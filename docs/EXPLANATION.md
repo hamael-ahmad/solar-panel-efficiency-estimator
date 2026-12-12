@@ -1,0 +1,1185 @@
+# Solar Panel Efficiency Estimator — The Complete Explanation Guide
+
+> **Who this is for:** every team member, especially anyone who has never written C++ before.
+> **What this is:** a living document. After every step, we add what we built, why we built it,
+> and how it works.
+> **Last updated:** 12 December 2026 — after Step 1.
+
+**Course:** Fundamentals of Computer Programming  
+**Section:** BSAI-3A · **Submitted to:** Sahar Arshad  
+**Team:** Hamail Ahmad (585160), Manahil Fatima (593296), Zaib Fatima (612199)
+
+---
+
+## Contents
+
+1. [The project in one minute](#1-the-project-in-one-minute)
+2. [The big picture](#2-the-big-picture)
+3. [Step 1 — what we did](#3-step-1--what-we-did)
+4. [Step 1 code, explained line by line](#4-step-1-code-explained-line-by-line)
+5. [C++ words you will hear](#5-c-words-you-will-hear)
+6. [The mathematics — how we estimate solar energy](#6-the-mathematics--how-we-estimate-solar-energy)
+7. [How we check that the program is correct](#7-how-we-check-that-the-program-is-correct)
+8. [Progress log](#8-progress-log)
+9. [Questions friends and teachers may ask](#9-questions-friends-and-teachers-may-ask)
+10. [The one-minute team explanation](#10-the-one-minute-team-explanation)
+11. [What comes next](#11-what-comes-next)
+
+---
+
+## 1. The project in one minute
+
+The **Solar Panel Efficiency Estimator** is a program that answers one question:
+
+> “If I install this solar panel system, how much electricity will it produce?”
+
+The user tells the program:
+
+- how many panels they have,
+- the wattage of each panel,
+- the tilt angle of the panels,
+- the direction the panels face,
+- the city or the available sunlight hours,
+- the weather conditions.
+
+The program calculates:
+
+- **daily** electricity in kilowatt-hours (kWh),
+- **monthly** and **yearly** electricity,
+- the **performance ratio** (how close the system is to its ideal output),
+- the **best configuration** among several options,
+- optionally, **savings**, **payback time**, and **CO₂ avoided**.
+
+There are two planned interfaces:
+
+1. **C++ console application** — a menu in the terminal. This is the course requirement and the
+   calculation engine.
+2. **Web application** — the same formulas in a visual browser interface, built after the console
+   version is complete.
+
+**Current status:** only the project skeleton exists. It prints a banner and a menu, but it does
+not calculate anything yet. That is intentional: we build the foundation before the features.
+
+---
+
+## 2. The big picture
+
+Every calculator has the same three parts:
+
+```text
+   INPUT                    PROCESS                     OUTPUT
++-----------+          +----------------+          +------------------+
+| panels    |          | solar formulas |          | daily kWh        |
+| tilt      |  ----->  | loops          |  ----->  | monthly kWh      |
+| direction |          | comparisons    |          | yearly kWh       |
+| sunlight  |          | sorting        |          | best setup       |
+| weather   |          +----------------+          | savings / CO2    |
++-----------+                                       +------------------+
+```
+
+- **Input** is what the user types.
+- **Process** is the C++ code that does the mathematics.
+- **Output** is the result printed on the screen or shown on the web page.
+
+The console app and the web app are two different “doors” to the **same mathematical model**.
+The formulas must give the same answer in both. Later, we will test that with identical example
+values.
+
+### Why console first?
+
+1. It matches the course syllabus: functions, loops, arrays, structs, and file handling.
+2. It is easier to debug because there is no browser or network involved.
+3. It works offline, which is important for the viva.
+4. Once the math is correct, the web app only has to display it.
+
+### The most important idea
+
+We are **not inventing new physics**. We start with a simple energy equation and multiply it by
+several correction factors:
+
+```text
+real energy = ideal energy × tilt correction × direction correction × system efficiency
+```
+
+Every correction factor is a number between 0 and 1:
+
+- `1.00` means no loss,
+- `0.85` means 15% lost,
+- `0.00` means no output.
+
+This “ideal energy × correction factors” idea is the backbone of the whole project.
+
+---
+
+## 3. Step 1 — what we did
+
+**Date:** Saturday, 12 December 2026  
+**Goal:** create the project foundation, not the calculator yet.
+
+| Action | Result |
+|---|---|
+| Created the project folder | `FoCP-Solar-Panel-Efficiency-Estimator` |
+| Created folders for documentation, screenshots, and the future web app | `docs/`, `docs/screenshots/`, `web/` |
+| Wrote the first C++ file | `solar_estimator.cpp` |
+| Added a `.gitignore` | keeps the compiled program out of Git |
+| Wrote `README.md` | project description and plan |
+| Compiled the program | zero warnings with `-Wall -Wextra -pedantic` |
+| Ran the program | banner and menu appeared correctly |
+| Made the first Git commit | `7b9d39f Step 1: create project skeleton` |
+
+### The folder structure
+
+```text
+FoCP-Solar-Panel-Efficiency-Estimator/
+├── .git/                    Git history (created automatically)
+├── .gitignore               files Git should not track
+├── README.md                short project overview
+├── solar_estimator.cpp      the C++ console program
+├── docs/
+│   ├── EXPLANATION.md       this teaching guide
+│   └── screenshots/         screenshots for the report
+└── web/                     browser version, added later
+```
+
+Why this structure?
+
+- **One C++ file for now.** The course project is easier to submit, open in Code::Blocks, and
+  explain when the console app is a single `.cpp` file. We can split it later only if it becomes
+  too large.
+- **`docs/`** keeps explanations, formulas, test evidence, and screenshots separate from code.
+- **`web/`** is empty for now. It will hold `index.html`, `styles.css`, and `app.js` in Phase 4.
+- **`.gitignore`** prevents the compiled binary and temporary reports from being committed.
+
+### What Step 1 deliberately does not do
+
+- No solar calculations yet.
+- No arrays or structs yet.
+- No file reading or writing yet.
+- No build scripts yet — those are Step 2.
+
+Step 1 only proves that the project is set up correctly and that the compiler works.
+
+---
+
+## 4. Step 1 code, explained line by line
+
+The file is `solar_estimator.cpp`. We will walk through its parts.
+
+### 4.1 The comment block at the top
+
+```cpp
+/*
+ * ============================================================================
+ *  SOLAR PANEL EFFICIENCY ESTIMATOR
+ *  Fundamentals of Computer Programming - Semester Project
+ * ...
+ * ============================================================================
+ */
+```
+
+Text between `/*` and `*/` is a **comment**. The compiler ignores it. Comments are messages for
+humans: they record the project name, team, course, and build command.
+
+There are two comment styles in C++:
+
+```cpp
+// This comment runs to the end of the line.
+
+/*
+   This comment can span
+   several lines.
+*/
+```
+
+### 4.2 The `#include` lines
+
+```cpp
+#include <iostream>
+#include <iomanip>
+#include <string>
+```
+
+These lines bring in pre-written libraries:
+
+| Include | What it gives us | Where we used it |
+|---|---|---|
+| `<iostream>` | input and output: `cin`, `cout` | reading the menu choice, printing text |
+| `<iomanip>` | formatting tools such as `setw` | reserved for aligned tables later |
+| `<string>` | the `string` text type | project title, version, menu text |
+
+A **library** is code someone else already wrote. We reuse it instead of writing everything from
+scratch.
+
+### 4.3 `using namespace std;`
+
+```cpp
+using namespace std;
+```
+
+C++ puts standard library names inside a namespace called `std`. Without this line we would have
+to write `std::cout`, `std::string`, and `std::endl` every time. This line lets us write `cout` and
+`string` directly.
+
+For a small course project this is normal and convenient. In very large projects, programmers
+often write `std::` explicitly to avoid name conflicts.
+
+### 4.4 Constants
+
+```cpp
+const string PROJECT_TITLE = "SOLAR PANEL EFFICIENCY ESTIMATOR";
+const string PROJECT_VERSION = "v0.1 - Project Skeleton";
+const int LINE_WIDTH = 78;
+```
+
+- `const` means **constant**: the value cannot be changed after it is created.
+- `string` holds text.
+- `int` holds a whole number.
+- `LINE_WIDTH = 78` is the width of our terminal banner and menus.
+
+Why use constants? If we later want an 80-character menu, we change one number instead of hunting
+for every `78` in the file. Constants also prevent accidental changes.
+
+### 4.5 The display helper functions
+
+#### `printLine`
+
+```cpp
+void printLine(char symbol = '=', int length = LINE_WIDTH) {
+    cout << string(length, symbol) << '\n';
+}
+```
+
+- `void` means the function returns nothing.
+- `printLine` is the function name.
+- `char symbol` is a single character, default `'='`.
+- `int length` is the number of characters, default `LINE_WIDTH` (78).
+- `string(length, symbol)` creates text by repeating the symbol.
+- `'\n'` moves the cursor to the next line.
+
+Default arguments mean we can call it three ways:
+
+```cpp
+printLine();          // 78 '=' characters
+printLine('-');       // 78 '-' characters
+printLine('-', 40);   // 40 '-' characters
+```
+
+#### `printCentered`
+
+```cpp
+void printCentered(const string& text) {
+    int padding = (LINE_WIDTH - static_cast<int>(text.length())) / 2;
+    if (padding < 0) {
+        padding = 0;
+    }
+    cout << string(padding, ' ') << text << '\n';
+}
+```
+
+This function prints text in the middle of the 78-character line.
+
+- `text.length()` returns how many characters the text has.
+- `static_cast<int>(...)` converts the length to an `int`, so the subtraction works cleanly.
+- `(LINE_WIDTH - length) / 2` calculates the left margin.
+- If the text is longer than 78 characters, `padding` would become negative, so we clamp it to 0.
+- `string(padding, ' ')` creates the spaces.
+- `const string&` passes the text without copying it. The `&` means “reference”.
+
+Example: a 30-character title on a 78-character line:
+
+```text
+padding = (78 - 30) / 2 = 24
+24 spaces + title
+```
+
+#### `printBanner`
+
+```cpp
+void printBanner() {
+    printLine();
+    printCentered(PROJECT_TITLE);
+    printCentered(PROJECT_VERSION);
+    printLine();
+
+    cout << " Course   : Fundamentals of Computer Programming\n";
+    ...
+}
+```
+
+This calls the helpers to draw the top of the screen, then prints the course, section, and team.
+
+#### `printMenu`
+
+```cpp
+void printMenu() {
+    printLine('-');
+    cout << " MAIN MENU\n";
+    printLine('-');
+    cout << "  1. Quick estimate                 (coming soon)\n";
+    ...
+}
+```
+
+This only prints text. Each future menu number has a placeholder message for now.
+
+### 4.6 The `main` function
+
+Every C++ program starts at `main`.
+
+```cpp
+int main() {
+    printBanner();
+    ...
+    return 0;
+}
+```
+
+- `int main()` returns an integer to the operating system.
+- `return 0;` means “program finished successfully”.
+- A non-zero return value usually means an error.
+
+Inside `main`:
+
+```cpp
+int choice = -1;
+while (choice != 0) {
+    cout << " Enter choice: ";
+
+    if (!(cin >> choice)) {
+        cin.clear();
+        cin.ignore(10000, '\n');
+        cout << " Please enter a valid number.\n\n";
+        continue;
+    }
+
+    if (choice == 0) {
+        cout << "\n Goodbye!\n";
+    } else if (choice >= 1 && choice <= 9) {
+        cout << " Option " << choice << " is not implemented yet...\n\n";
+    } else {
+        cout << " Invalid choice. Enter 0 to exit.\n\n";
+    }
+}
+```
+
+What each part does:
+
+- `int choice = -1;` creates a variable that stores the user's menu choice.
+- `while (choice != 0)` repeats the menu until the user chooses 0.
+- `cin >> choice` reads a number from the keyboard.
+- `if (!(cin >> choice))` checks whether reading failed. This happens if the user types letters.
+- `cin.clear();` removes the error flag.
+- `cin.ignore(10000, '\n');` throws away the bad input so the loop does not get stuck.
+- `continue;` jumps back to the start of the loop.
+- `if / else if / else` chooses what to do for 0, 1–9, or anything else.
+- `&&` means “and”. Both conditions must be true.
+
+### 4.7 Building the program
+
+The command was:
+
+```bash
+g++ -std=c++17 -Wall -Wextra -pedantic solar_estimator.cpp -o solar_estimator
+```
+
+| Part | Meaning |
+|---|---|
+| `g++` | the C++ compiler |
+| `-std=c++17` | use the C++17 language standard |
+| `-Wall` | show common warnings |
+| `-Wextra` | show extra warnings |
+| `-pedantic` | warn about non-standard code |
+| `solar_estimator.cpp` | the source file to compile |
+| `-o solar_estimator` | name of the output program |
+
+A **compiler** translates human-readable C++ into machine instructions. The result is an
+**executable**. With zero warnings, we know the skeleton follows the language rules cleanly.
+
+### 4.8 Running the program
+
+```bash
+./solar_estimator
+```
+
+Output:
+
+```text
+==============================================================================
+                       SOLAR PANEL EFFICIENCY ESTIMATOR
+                           v0.1 - Project Skeleton
+==============================================================================
+ Course   : Fundamentals of Computer Programming
+ Section  : BSAI-3A
+ Team     : Hamail Ahmad (585160), Manahil Fatima (593296), Zaib Fatima (612199)
+==============================================================================
+
+ Project skeleton is ready.
+ The calculator will be built one step at a time.
+
+------------------------------------------------------------------------------
+ MAIN MENU
+------------------------------------------------------------------------------
+  1. Quick estimate                 (coming soon)
+  ...
+  0. Exit
+------------------------------------------------------------------------------
+ Enter choice:
+```
+
+Selecting `1` prints “not implemented yet”; selecting `0` exits.
+
+### 4.9 Git
+
+Git is a version-control tool. It records snapshots of the project so we can go back if something
+breaks.
+
+- A **repository** (repo) is the project folder tracked by Git.
+- A **commit** is a saved snapshot with a message.
+- `main` is the name of our main branch.
+
+Commands used:
+
+```bash
+git init -b main
+git add .
+git commit -m "Step 1: create project skeleton"
+```
+
+The first commit was `7b9d39f`. From now on, each step ends with a commit, so the GitHub history
+shows steady progress.
+
+### 4.10 What we learned in Step 1
+
+- How a C++ program is structured.
+- How to print formatted text with functions.
+- How to read and validate integer input.
+- How a `while` loop keeps a menu running.
+- How to compile with warnings enabled.
+- How to record work with Git.
+
+---
+
+## 5. C++ words you will hear
+
+| Word | Simple meaning |
+|---|---|
+| **Source code** | The text we write in `.cpp` files |
+| **Compiler** | Translates source code into an executable program |
+| **Executable** | The runnable program (for example `solar_estimator`) |
+| **Terminal** | The text window where we run the program |
+| **Variable** | A named box that stores a value and can change |
+| **Constant** | A named box whose value cannot change (`const`) |
+| **`int`** | Whole number: `-5`, `0`, `42` |
+| **`double`** | Decimal number: `3.14`, `0.85`, `33.6844` |
+| **`char`** | One character: `'A'`, `'-'`, `'='` |
+| **`string`** | Text: `"Islamabad"`, `"South"` |
+| **`bool`** | True or false |
+| **Function** | A reusable block of code with a name |
+| **Parameter** | A value passed into a function |
+| **Return value** | The value a function sends back |
+| **`if / else`** | Makes a decision |
+| **Loop** | Repeats code (`for`, `while`) |
+| **Array** | Many values of the same type stored together |
+| **Struct** | A custom group of related values |
+| **Comment** | Text ignored by the compiler, written for humans |
+| **Header / include** | A library file brought into the program |
+| **Namespace** | A container for names, such as `std` |
+| **Git commit** | A saved snapshot of the project |
+
+Examples of declarations:
+
+```cpp
+int panelCount = 10;             // whole number
+double panelWatts = 550.0;       // decimal number
+string city = "Islamabad";       // text
+bool isRaining = false;          // true/false
+const double DERATE = 0.85;      // cannot be changed
+```
+
+These will appear in the next steps.
+
+---
+
+## 6. The mathematics — how we estimate solar energy
+
+This section explains where each formula comes from. Read it slowly; every symbol is defined.
+
+### 6.1 Units first
+
+Solar calculations mix several units. Confusing them is the most common mistake.
+
+| Unit | Meaning | Everyday comparison |
+|---|---|---|
+| **W (watt)** | Power: how fast energy is produced right now | A 550 W panel produces at most 550 W under standard test conditions |
+| **kW (kilowatt)** | 1,000 watts | 10 × 550 W = 5,500 W = 5.5 kW |
+| **kWh (kilowatt-hour)** | Energy: power used for a period of time | A 1 kW device running for 1 hour uses 1 kWh |
+| **Peak sun hour (PSH)** | Daily sunlight expressed as equivalent hours at 1,000 W/m² | 4.64 PSH means the day's total sunlight equals 4.64 hours of full sun |
+| **kWh/m²/day** | Solar energy falling on one square metre per day | Same number as PSH |
+| **MJ/m²/day** | Solar energy in megajoules | 1 kWh = 3.6 MJ, so divide by 3.6 to get kWh |
+| **Degree (°)** | Angle | Tilt and latitude are angles |
+| **Percent (%)** | “Out of 100” | 85% efficiency = 0.85 as a decimal |
+
+The key relationship:
+
+```text
+energy (kWh) = power (kW) × time (hours)
+```
+
+That is why the daily formula multiplies **kW** by **hours**.
+
+### 6.2 System size
+
+First we convert the panel setup into kilowatts:
+
+```text
+systemKW = panelWatts × panelCount / 1000
+```
+
+Why divide by 1000? Because there are 1,000 watts in a kilowatt.
+
+Example:
+
+```text
+panelWatts = 550 W
+panelCount = 10
+systemKW = 550 × 10 / 1000 = 5,500 / 1000 = 5.5 kW
+```
+
+This is the **rated** size. It is the maximum under Standard Test Conditions: 1,000 W/m² of
+sunlight and 25 °C panel temperature. Real conditions are usually different, which is why we apply
+correction factors.
+
+### 6.3 Peak sun hours
+
+The sun does not shine at a constant 1,000 W/m² all day. It rises, strengthens, and sets. To make
+the math simple, we convert the whole day's sunlight into **equivalent full-sun hours**:
+
+```text
+1 peak sun hour = 1 kWh of solar energy falling on 1 m²
+```
+
+So if a day receives 4.64 kWh/m² of sunlight, we call it **4.64 peak sun hours**. The panel's
+output is then:
+
+```text
+ideal daily kWh = system kW × peak sun hours
+```
+
+Example:
+
+```text
+5.5 kW × 4.64 h = 25.52 kWh/day
+```
+
+That is the **ideal** output before real-world losses.
+
+Our city data comes from the **Open-Meteo Historical Weather API**. It provides daily solar
+radiation in **MJ/m²/day**. We convert it:
+
+```text
+kWh/m²/day = MJ/m²/day ÷ 3.6
+```
+
+For Islamabad, the average is about 16.7 MJ/m²/day:
+
+```text
+16.7 ÷ 3.6 ≈ 4.64 peak sun hours per day
+```
+
+This is why the city profile for Islamabad says **4.64 h/day**.
+
+### 6.4 Tilt factor — and how we made the formula
+
+A panel produces the most when sunlight hits it as directly as possible.
+
+In the Northern Hemisphere, the sun is generally in the southern sky, so the **year-round best
+fixed tilt is roughly equal to the location's latitude**.
+
+- Islamabad latitude ≈ **33.7°**
+- So the best fixed tilt is about **34°**.
+
+If the panel is not exactly at the best angle, some sunlight arrives at a slant. The loss can be
+approximated with a cosine:
+
+```text
+difference = |tilt − latitude|
+tiltFactor = cos(difference)
+```
+
+Why cosine?
+
+- At 0° difference, `cos(0°) = 1.00` → full output.
+- At 60° difference, `cos(60°) = 0.50` → half output.
+- At 90° difference, `cos(90°) = 0.00` → no direct output.
+
+The factor is **clamped** between 0 and 1:
+
+```text
+if tiltFactor < 0 → 0
+if tiltFactor > 1 → 1
+```
+
+A negative cosine would mean “more than full sun”, which is impossible in this model.
+
+For Islamabad:
+
+| Tilt | Difference from 33.7° | `cos(difference)` | Meaning |
+|---:|---:|---:|---|
+| 0° | 33.7° | 0.83 | flat roof, noticeable loss |
+| 15° | 18.7° | 0.95 | good |
+| 34° | 0.3° | 1.00 | essentially optimal |
+| 45° | 11.3° | 0.98 | good |
+| 60° | 26.3° | 0.90 | steeper than needed |
+| 90° | 56.3° | 0.55 | nearly vertical, large loss |
+
+**Seasonal rule of thumb:**
+
+```text
+summer tilt  ≈ latitude − 15°
+winter tilt  ≈ latitude + 15°
+year-round   ≈ latitude
+```
+
+For Islamabad:
+
+```text
+summer ≈ 19°
+winter ≈ 49°
+year-round ≈ 34°
+```
+
+Why? In summer the sun is higher in the sky, so a flatter panel faces it better. In winter the sun
+is lower, so a steeper panel is better.
+
+**Honest limitation:** this is a simplified model. Real solar geometry also depends on the day of
+the year, the time of day, and the sun's east-to-west path. Our model is good for comparing
+configurations, not for a professional site survey.
+
+### 6.5 Orientation factor
+
+The compass direction also matters. In Pakistan, south-facing panels receive the most annual
+sunlight because the sun spends most of its time in the southern part of the sky.
+
+We use these rule-of-thumb factors:
+
+| Direction | Factor | Reasoning |
+|---|---:|---|
+| **South** | 1.00 | best annual direction in the Northern Hemisphere |
+| **Southeast** | 0.95 | strong morning sun, slightly less afternoon sun |
+| **Southwest** | 0.95 | strong afternoon sun, slightly less morning sun |
+| **East** | 0.80 | good morning sun, misses afternoon sun |
+| **West** | 0.80 | good afternoon sun, misses morning sun |
+| **Northeast** | 0.60 | mostly indirect sun |
+| **Northwest** | 0.60 | mostly indirect sun |
+| **North** | 0.45 | facing away from the sun most of the day |
+
+These numbers are **engineering approximations**, not exact physics. They can be adjusted if we
+find better local data. Their purpose is to rank configurations sensibly.
+
+### 6.6 Weather factor
+
+Weather affects output: clouds block sunlight, rain reduces it further, and haze or smog scatters
+light.
+
+We use these approximate factors for **manual mode**:
+
+| Weather | Factor | Typical effect |
+|---|---:|---|
+| **Clear / Sunny** | 1.00 | no weather reduction |
+| **Partly cloudy** | 0.80 | noticeable reduction |
+| **Cloudy** | 0.55 | heavy reduction |
+| **Hazy / Smoggy** | 0.60 | scattered light, reduced direct sun |
+| **Rainy** | 0.25 | dark clouds and rain |
+
+**Very important:** these factors are applied **only when the user types manual sunlight hours**.
+
+When we use a city profile, the sunlight hours already come from real radiation measurements, and
+those measurements **already include the effect of clouds**. Multiplying by a weather factor again
+would count the same loss twice.
+
+This is a key modelling decision:
+
+```text
+city profile mode   → weather is already inside the sun-hour data → do not apply weather again
+manual mode         → user gives clear-sky hours → apply the weather factor
+```
+
+### 6.7 Performance ratio (system derate)
+
+No real solar system delivers 100% of its rated power. Energy is lost in several places:
+
+| Loss | Approximate share |
+|---|---:|
+| Inverter conversion | ~4% |
+| Wiring and connections | ~2% |
+| Heat (panels get hot) | ~5% |
+| Dust, dirt, soiling | ~3% |
+| Panel mismatch and ageing | ~1% |
+| **Total** | **~15%** |
+
+If we know the inverter efficiency and total losses, the performance ratio is:
+
+```text
+PR = inverter efficiency × (1 − system losses)
+```
+
+Example:
+
+```text
+inverter efficiency = 0.96  (96%)
+system losses       = 0.12  (12%)
+PR = 0.96 × (1 − 0.12) = 0.96 × 0.88 = 0.8448
+```
+
+For simplicity, our default is:
+
+```text
+PR = 0.85
+```
+
+That means we expect the system to deliver **85%** of its ideal output. The user can change this
+later through inverter and loss inputs.
+
+### 6.8 The daily energy formula
+
+Now we combine everything:
+
+```text
+daily kWh = system kW
+          × peak sun hours
+          × tilt factor
+          × orientation factor
+          × performance ratio
+```
+
+Unit check:
+
+```text
+kW × hours = kWh
+```
+
+The three correction factors are dimensionless (they have no units), so the result stays in kWh.
+
+**Worked example — Islamabad, 5.5 kW, 34° tilt, south-facing:**
+
+| Input | Value |
+|---|---:|
+| System size | 5.5 kW |
+| Average sun hours | 4.64 h/day |
+| Tilt factor | 1.00 |
+| Orientation factor | 1.00 |
+| Performance ratio | 0.85 |
+
+```text
+daily kWh = 5.5 × 4.64 × 1.00 × 1.00 × 0.85
+          = 25.52 × 0.85
+          = 21.69 kWh/day
+```
+
+So this system should produce about **21.7 kWh per day** on an average day.
+
+### 6.9 Monthly and yearly energy
+
+A year is not 365 identical days. Each month has different sun hours and a different number of
+days. So we calculate each month separately:
+
+```text
+monthly kWh = daily kWh for that month × days in that month
+```
+
+Days per month:
+
+```text
+Jan 31, Feb 28, Mar 31, Apr 30, May 31, Jun 30,
+Jul 31, Aug 31, Sep 30, Oct 31, Nov 30, Dec 31
+```
+
+Example for January in Islamabad:
+
+```text
+January sun hours = 3.01 h/day
+January days      = 31
+
+monthly kWh = 5.5 × 3.01 × 1.00 × 1.00 × 0.85 × 31
+            = 436.2 kWh
+```
+
+Example for May:
+
+```text
+May sun hours = 6.08 h/day
+May days      = 31
+
+monthly kWh = 5.5 × 6.08 × 1.00 × 1.00 × 0.85 × 31
+            = 881.1 kWh
+```
+
+The yearly total is the sum of all twelve months:
+
+```text
+annual kWh = January + February + ... + December
+           = 7,926 kWh/year  (for this example)
+```
+
+Average daily output:
+
+```text
+7,926 ÷ 365 = 21.72 kWh/day
+```
+
+This is close to the 21.69 estimate from the annual average sun hours. The small difference exists
+because months have different lengths and different sunlight. Using the monthly table is more
+accurate.
+
+### 6.10 Performance ratio check
+
+The performance ratio tells us what fraction of the ideal output we actually got:
+
+```text
+performance ratio = actual daily kWh / (system kW × sun hours)
+```
+
+For our example:
+
+```text
+ideal = 5.5 × 4.64 = 25.52 kWh
+actual = 21.69 kWh
+ratio = 21.69 / 25.52 = 0.85 = 85%
+```
+
+This matches our chosen PR, which is a good sanity check. If the number came out above 100%, we
+would know there is a bug (or double counting).
+
+### 6.11 Comparing configurations
+
+To find the best setup, we do the same calculation for each configuration and compare the annual
+results.
+
+Pseudo-code:
+
+```text
+for each configuration:
+    calculate annual kWh
+    store the result
+
+sort results from highest to lowest
+the first result is the best configuration
+```
+
+Example comparison for Islamabad:
+
+| Rank | Configuration | Annual kWh |
+|---:|---|---:|
+| 1 | 550 W × 20, 34°, South | 15,853 |
+| 2 | 550 W × 10, 34°, South | 7,926 |
+| 3 | 550 W × 10, 0°, South | 6,595 |
+| 4 | 550 W × 10, 34°, East | 6,341 |
+| 5 | 550 W × 5, 34°, South | 3,963 |
+
+What this table teaches:
+
+- **Panel count has the biggest effect.** Doubling the panels roughly doubles the energy.
+- **Tilt matters.** A flat roof in Islamabad loses about 17% compared with the optimal tilt.
+- **Direction matters.** East-facing loses about 20% compared with south-facing.
+- The “best” configuration is the one with the highest annual kWh, not necessarily the cheapest.
+  Cost and payback can be added as extra comparison columns.
+
+### 6.12 Money and environmental formulas (planned optional features)
+
+These are not part of the first working version, but they are useful for the final demo.
+
+#### System cost
+
+```text
+system cost = system kW × 1,000 W/kW × cost per watt
+```
+
+Example with **PKR 150 per watt**:
+
+```text
+5.5 × 1,000 × 150 = 825,000 PKR
+```
+
+#### Annual savings
+
+```text
+annual savings = annual kWh × tariff per kWh
+```
+
+Example with **PKR 50 per kWh**:
+
+```text
+7,926 × 50 = 396,315 PKR per year
+```
+
+#### Simple payback
+
+```text
+payback years = system cost / annual savings
+```
+
+Example:
+
+```text
+825,000 / 396,315 = 2.08 years
+```
+
+This is a simplified payback: it assumes the tariff never changes and ignores maintenance,
+financing, and panel degradation.
+
+#### CO₂ avoided
+
+A common estimate for grid electricity in Pakistan is about **0.42 kg CO₂ per kWh**:
+
+```text
+CO₂ avoided = annual kWh × 0.42
+```
+
+Example:
+
+```text
+7,926 × 0.42 = 3,329 kg CO₂ per year
+```
+
+#### Trees equivalent
+
+A mature tree absorbs roughly **21 kg CO₂ per year**:
+
+```text
+trees = CO₂ avoided / 21
+```
+
+Example:
+
+```text
+3,329 / 21 ≈ 158.5 trees
+```
+
+This is a communication number, not a scientific guarantee. It helps non-technical people
+understand the benefit.
+
+#### Battery sizing (future extension)
+
+```text
+battery Ah = daily kWh × autonomy days × 1,000
+             / (battery voltage × depth of discharge × 0.9)
+```
+
+- `autonomy days` = how many cloudy days the battery should cover.
+- `depth of discharge` = how much of the battery we are allowed to use (for example 0.8).
+- `0.9` is an efficiency allowance.
+- `× 1,000` converts kWh to Wh so the result can be in amp-hours.
+
+#### Inverter sizing (future extension)
+
+```text
+inverter kW = peak load in watts × 1.25 / 1,000
+```
+
+The **1.25** is a safety margin for surge currents when appliances start.
+
+### 6.13 What the model ignores
+
+We must be honest about limitations:
+
+- No shading from trees, buildings, or mountains.
+- No detailed dust and cleaning schedule.
+- No panel ageing curve over 25 years.
+- No roof geometry or structural limits.
+- Weather is historical average data, not a forecast.
+- Tilt and orientation factors are simplified rules of thumb.
+- Financial results assume a constant tariff and no maintenance.
+- Panel wattage is rated at Standard Test Conditions, not real roof temperature.
+
+The tool is for **learning and comparing options**, not for signing a installation contract.
+
+---
+
+## 7. How we check that the program is correct
+
+We do not trust a program just because it runs. We compare it with hand calculations.
+
+### Test 1 — Islamabad, 5.5 kW, 34°, South
+
+| Item | Value |
+|---|---:|
+| Panel | 550 W × 10 |
+| System | 5.5 kW |
+| Sun hours (annual average) | 4.64 h/day |
+| Tilt | 34° |
+| Orientation | South |
+| Performance ratio | 0.85 |
+
+Hand calculation:
+
+```text
+5.5 × 4.64 × 1.00 × 1.00 × 0.85 = 21.69 kWh/day
+```
+
+Expected program output: **21.69 kWh/day**, **7,926 kWh/year** (within rounding).
+
+### Test 2 — same system, flat tilt (0°)
+
+```text
+tilt factor = cos(0 − 33.7) = cos(33.7°) = 0.83
+
+daily = 5.5 × 4.64 × 0.83 × 1.00 × 0.85
+      = 18.05 kWh/day
+
+annual = 7,926 × 0.83 = 6,595 kWh/year
+```
+
+Expected program output: **~18.05 kWh/day**, **~6,595 kWh/year**.
+
+### Test 3 — same system, east-facing
+
+```text
+orientation factor = 0.80
+
+daily = 5.5 × 4.64 × 1.00 × 0.80 × 0.85
+      = 17.35 kWh/day
+
+annual = 7,926 × 0.80 = 6,341 kWh/year
+```
+
+Expected program output: **~17.35 kWh/day**, **~6,341 kWh/year**.
+
+Later, the web app must produce the **same numbers** for these three tests. If the console says
+21.69 and the web says something else, we have a bug.
+
+A tolerance of about **±1%** is acceptable for display rounding. Larger differences mean a real
+problem.
+
+---
+
+## 8. Progress log
+
+### Done
+
+- [x] **Step 1 — Project skeleton**
+  - Created the folder structure.
+  - Wrote and compiled the first C++ program.
+  - Verified the banner, menu, input validation, and exit.
+  - Added `README.md`, `.gitignore`, and this explanation guide.
+  - First Git commit: `7b9d39f`.
+
+### Next
+
+- [ ] **Step 2 — Build and run scripts**
+  - `build.sh` and `run.sh` so the project builds with one command.
+  - Verify from the new folder.
+
+- [ ] **Step 3 — Formula reference sheet**
+  - Turn Section 6 into a short `docs/FORMULAS.md` quick-reference card.
+
+- [ ] **Step 4 — Program skeleton with structs**
+  - `CityProfile`, `PanelConfig`, and `Result`.
+  - Input helpers and the real menu loop.
+
+- [ ] **Step 5 — Weather data and calculation engine**
+  - City monthly sun hours.
+  - Tilt, orientation, performance ratio, daily/monthly/annual formulas.
+
+- [ ] **Step 6 — Quick estimate screen**
+- [ ] **Step 7 — Configuration comparison and best setup**
+- [ ] **Step 8 — Monthly simulation and tilt optimizer**
+- [ ] **Step 9 — Reports, help, and demo mode**
+- [ ] **Step 10 — Testing and 25% submission package**
+- [ ] **Phase 4 — Web application**
+- [ ] **Phase 5 — Final submission**
+
+This log gets updated after every working session. If a step is not checked, it is not finished.
+
+---
+
+## 9. Questions friends and teachers may ask
+
+### “Why C++? Why not Python?”
+
+Because the course is Fundamentals of Computer Programming, and the required language is C++. We
+use a small, clear subset: variables, loops, arrays, functions, structs, and file handling.
+
+### “Why does the console version not use live weather?”
+
+Live weather needs the internet, an API, and error handling. For the viva, an offline program that
+always works is safer. Live weather can be added to the web version later.
+
+### “Why is the performance ratio 0.85 and not 1.0?”
+
+Because real systems lose energy in the inverter, wiring, heat, and dust. 85% is a common planning
+assumption.
+
+### “Why don't you multiply by panel efficiency?”
+
+The panel's rated wattage already includes its efficiency at Standard Test Conditions. Multiplying
+again would count the same thing twice.
+
+### “Why don't you apply weather to the city data?”
+
+The city sun-hour values are calculated from real radiation measurements, which already include
+clouds. Applying a weather factor again would double count the loss.
+
+### “Why is south best?”
+
+Pakistan is in the Northern Hemisphere. The sun spends most of the day in the southern sky, so a
+south-facing panel collects the most annual energy.
+
+### “Why does a flat panel still produce electricity?”
+
+Because sunlight still reaches it, just at a slant. The tilt factor for a flat panel in Islamabad
+is about 0.83, not zero.
+
+### “Why is the yearly number not just daily × 365?”
+
+Because months have different lengths and different average sunlight. We calculate each month with
+its own sun hours and day count, then add them up.
+
+### “Are these results exact?”
+
+No. They are engineering estimates. The model is useful for comparing configurations and learning
+the relationships, not for replacing a professional site survey.
+
+### “What is the web app for?”
+
+It makes the same calculations visual and interactive: sliders, charts, and comparisons. It is an
+interface, not a second set of formulas.
+
+### “What should each team member be able to explain?”
+
+Everyone should be able to explain the full chain:
+
+```text
+input → system kW → sun hours × tilt × orientation × PR → kWh → comparison → best setup
+```
+
+You do not need to memorise every line of code, but you should understand why each factor exists.
+
+---
+
+## 10. The one-minute team explanation
+
+If someone asks what our project does, say this:
+
+> “We built a solar panel estimator. The user enters the panel wattage, number of panels, tilt,
+> direction, location, and weather. We convert the panel setup to kilowatts, multiply by the
+> location's peak sun hours, and apply correction factors for tilt, direction, and system losses.
+> That gives daily kWh. We repeat the calculation for all twelve months to get the yearly total.
+> Then we compare configurations and show the one with the highest output. The console app and the
+> web app use exactly the same formulas.”
+
+That is the project in under a minute.
+
+---
+
+## 11. What comes next
+
+**Step 2** adds two scripts:
+
+- `build.sh` — compiles `solar_estimator.cpp` with the correct flags.
+- `run.sh` — runs the compiled program.
+
+After that, Step 3 turns the math in Section 6 into a concise formula sheet, and Step 4 starts the
+real data structures and menu logic.
+
+Every time we finish a step, this guide gets a new entry in the progress log, and the relevant
+section is expanded with the code we actually wrote.

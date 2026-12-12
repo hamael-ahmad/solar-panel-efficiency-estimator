@@ -8,6 +8,9 @@
 - Manahil Fatima (593296)
 - Zaib Fatima (612199)
 
+**New to the project? Start with [`docs/EXPLANATION.md`](docs/EXPLANATION.md).** It explains every
+step, every formula, and every part of the code in beginner-friendly language.
+
 ---
 
 ## Status
@@ -57,6 +60,7 @@ FoCP-Solar-Panel-Efficiency-Estimator/
 ├── solar_estimator.cpp      Console application (single file)
 ├── README.md
 ├── docs/
+│   ├── EXPLANATION.md       Beginner-friendly guide to every step and formula
 │   ├── FORMULAS.md          Added in Step 3
 │   └── screenshots/
 ├── web/                     Added in Phase 4
