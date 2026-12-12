@@ -1,0 +1,16 @@
+# Compiled program
+solar_estimator
+solar_estimator.exe
+*.o
+*.obj
+*.out
+
+# Runtime reports
+solar_report_*.txt
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp

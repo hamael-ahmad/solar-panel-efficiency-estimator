@@ -1,0 +1,109 @@
+# Solar Panel Efficiency Estimator
+
+**Fundamentals of Computer Programming — Semester Project**  
+**Section:** BSAI-3A · **Submitted to:** Sahar Arshad
+
+**Team:**
+- Hamail Ahmad (585160)
+- Manahil Fatima (593296)
+- Zaib Fatima (612199)
+
+---
+
+## Status
+
+**Step 1 complete — project skeleton.**
+
+The program currently prints the project banner and a placeholder menu. The solar
+calculations, report writing, and web dashboard will be added step by step.
+
+---
+
+## What the project does
+
+Solar Panel Efficiency Estimator calculates how much electricity a solar panel
+system can produce under different tilt angles, orientations, sunlight hours, and
+weather conditions. It compares configurations and identifies the setup with the
+highest estimated energy output.
+
+The project has two planned parts:
+
+1. **C++ console application** — the calculation engine and menu-driven interface.
+2. **Web application** — an interactive visual version that uses the same formulas.
+
+---
+
+## Planned console features
+
+| Menu | Feature |
+|---:|---|
+| 1 | Quick estimate for one panel system |
+| 2 | Compare multiple configurations and find the best |
+| 3 | 12-month energy simulation |
+| 4 | Tilt-angle optimizer |
+| 5 | Weather and orientation comparison |
+| 6 | Save a timestamped report |
+| 7 | Import custom monthly weather data |
+| 8 | Formulas, assumptions, and help |
+| 9 | Demo mode for the viva |
+| 0 | Exit |
+
+---
+
+## Project structure
+
+```text
+FoCP-Solar-Panel-Efficiency-Estimator/
+├── solar_estimator.cpp      Console application (single file)
+├── README.md
+├── docs/
+│   ├── FORMULAS.md          Added in Step 3
+│   └── screenshots/
+├── web/                     Added in Phase 4
+└── .gitignore
+```
+
+---
+
+## Build and run
+
+Build and run scripts will be added in **Step 2**.
+
+Expected commands after Step 2:
+
+```bash
+./build.sh
+./run.sh
+```
+
+---
+
+## Calculation model (planned)
+
+```text
+system kW      = panel watts × panel count / 1000
+tilt factor    = cos(tilt − |latitude|), clamped to 0..1
+daily kWh      = system kW × sun hours × tilt factor
+                 × orientation factor × performance ratio
+monthly kWh    = Σ daily kWh × days in month
+annual kWh     = Σ monthly kWh
+```
+
+- Panel wattage already includes panel efficiency, so efficiency is not applied twice.
+- City sunlight profiles already include real cloud effects.
+- The weather factor is applied only in manual sunlight mode.
+- Default performance ratio: **0.85** (inverter, wiring, heat, and soiling losses).
+
+---
+
+## Data source (planned)
+
+City sunlight profiles will be derived from the **Open-Meteo Historical Weather API**.
+Weather data by [Open-Meteo](https://open-meteo.com/), licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+---
+
+## Note
+
+This is an educational estimator, not a professional site survey.
