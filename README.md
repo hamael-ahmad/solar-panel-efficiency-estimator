@@ -9,17 +9,19 @@
 - Zaib Fatima (612199)
 
 **New to the project? Start with [`docs/EXPLANATION.md`](docs/EXPLANATION.md).** It explains every
-step, every formula, and every part of the code in beginner-friendly language.
+step, every formula, and every part of the code in beginner-friendly language. For a shorter
+reference, see [`docs/FORMULAS.md`](docs/FORMULAS.md).
 
 ---
 
 ## Status
 
-**Steps 1–2 complete — the skeleton builds and runs.**
+**Steps 1–3 complete — the skeleton builds, runs, and the formula reference is ready.**
 
 The program currently prints the project banner and a placeholder menu. The solar
 calculations, report writing, and web dashboard will be added step by step. Building
-and running are now one-command operations.
+and running are now one-command operations, and all formulas are documented for the
+console and web versions.
 
 ---
 
@@ -65,7 +67,7 @@ FoCP-Solar-Panel-Efficiency-Estimator/
 ├── README.md
 ├── docs/
 │   ├── EXPLANATION.md       Beginner-friendly guide to every step and formula
-│   ├── FORMULAS.md          Added in Step 3
+│   ├── FORMULAS.md          Concise formula quick-reference card
 │   └── screenshots/
 ├── web/                     Added in Phase 4
 └── .gitignore

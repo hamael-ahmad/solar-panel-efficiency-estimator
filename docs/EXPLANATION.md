@@ -3,7 +3,7 @@
 > **Who this is for:** every team member, especially anyone who has never written C++ before.
 > **What this is:** a living document. After every step, we add what we built, why we built it,
 > and how it works.
-> **Last updated:** 12 December 2026 — after Step 2.
+> **Last updated:** 12 December 2026 — after Step 3.
 
 **Course:** Fundamentals of Computer Programming  
 **Section:** BSAI-3A · **Submitted to:** Sahar Arshad  
@@ -58,9 +58,10 @@ There are two planned interfaces:
 2. **Web application** — the same formulas in a visual browser interface, built after the console
    version is complete.
 
-**Current status:** the project skeleton exists and now builds and runs with two simple commands.
-It prints a banner and a menu, but it does not calculate anything yet. That is intentional: we
-build the foundation before the features.
+**Current status:** the project skeleton exists and builds and runs with two simple commands. The
+formula reference is also ready in [`docs/FORMULAS.md`](FORMULAS.md). The program still prints a
+banner and a menu without calculating anything yet. That is intentional: we build the foundation
+before the features.
 
 ---
 
@@ -728,6 +729,7 @@ These will appear in the next steps.
 ## 7. The mathematics — how we estimate solar energy
 
 This section explains where each formula comes from. Read it slowly; every symbol is defined.
+A shorter quick-reference version is available in [`FORMULAS.md`](FORMULAS.md).
 
 ### 7.1 Units first
 
@@ -1294,10 +1296,12 @@ problem.
   - Build completed with **zero warnings**.
   - Added a native `g++` path and a Flatpak SDK fallback for this laptop.
 
-### Next
+- [x] **Step 3 — Formula reference sheet**
+  - Added `docs/FORMULAS.md`.
+  - Included units, defaults, core formulas, city data, worked example, and parity test vectors.
+  - Cross-checked all numbers against the hand calculations in this guide.
 
-- [ ] **Step 3 — Formula reference sheet**
-  - Turn Section 7 into a short `docs/FORMULAS.md` quick-reference card.
+### Next
 
 - [ ] **Step 4 — Program skeleton with structs**
   - `CityProfile`, `PanelConfig`, and `Result`.
@@ -1400,13 +1404,14 @@ That is the project in under a minute.
 
 ## 12. What comes next
 
-**Step 2 is complete.** We now have:
+**Step 3 is complete.** We now have:
 
 - `build.sh` — compiles `solar_estimator.cpp` with the correct flags.
 - `run.sh` — runs the compiled program and forwards future command-line options.
+- `docs/FORMULAS.md` — a concise formula card with units, defaults, city data, and test vectors.
 
-**Step 3** turns the math in Section 7 into a concise formula sheet, and Step 4 starts the real
-data structures and menu logic.
+**Step 4** starts the real data structures and menu logic: the city profile, panel configuration,
+and result structures, plus input helpers.
 
 Every time we finish a step, this guide gets a new entry in the progress log, and the relevant
 section is expanded with the code we actually wrote.
