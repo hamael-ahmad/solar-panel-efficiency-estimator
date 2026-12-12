@@ -16,13 +16,13 @@ reference, see [`docs/FORMULAS.md`](docs/FORMULAS.md).
 
 ## Status
 
-**Steps 1–8 complete — menu options 1–5 are working.**
+**Steps 1–9 complete — the console application is feature-complete (v1.0).**
 
 The program loads **8 city profiles, 8 orientations, and 5 weather presets**, and the
 calculation engine is verified with `./run.sh --test`. It can calculate one setup,
-compare up to ten setups, simulate all twelve months, optimize the tilt angle, and
-compare all eight panel directions. Menu options 6–9 are placeholders for reports, help,
-and demo mode.
+compare up to ten setups, simulate all twelve months, optimize the tilt angle, compare
+all eight panel directions, save a report, import/export weather data, show the full
+help screen, and run a one-key viva demo.
 
 ---
 
@@ -58,13 +58,12 @@ Monthly peak sun hours come from the Open-Meteo Historical Weather API (2025).
 | 4 | Tilt-angle optimizer |
 | 5 | Weather and orientation comparison |
 | 6 | Save a timestamped report |
-| 7 | Import custom monthly weather data |
+| 7 | Import / export monthly weather data |
 | 8 | Formulas, assumptions, and help |
 | 9 | Demo mode for the viva |
 | 0 | Exit |
 
-Menu options **1–5** are fully working. Options 6–9 are placeholders until their step is
-implemented.
+All menu options **1–9** are fully working.
 
 ---
 
@@ -76,6 +75,7 @@ FoCP-Solar-Panel-Efficiency-Estimator/
 ├── solar_estimator          Compiled binary (ignored by Git)
 ├── build.sh                 Compile with one command
 ├── run.sh                   Run with one command
+├── weather_monthly.csv      Example weather data (import/export format)
 ├── README.md
 ├── docs/
 │   ├── EXPLANATION.md       Beginner-friendly guide to every step and formula
@@ -124,9 +124,28 @@ Code::Blocks or Visual Studio, add `solar_estimator.cpp`, and press **Build & Ru
 This runs three hand-calculated cases and prints `PASS` or `FAIL` for each. The program
 returns exit code `0` only when all three pass.
 
+### Reports and weather data
+
+- **Menu 6** saves a timestamped report, for example `solar_report_20261212_222908.txt`.
+- **Menu 7** imports or exports `weather_monthly.csv`.
+- The repository includes an example `weather_monthly.csv` with Islamabad's data.
+- Imported weather appears as a ninth city in the city-selection menus.
+
+### Viva demo
+
+```text
+./run.sh
+9        run the preset demo
+3        show the 12-month table
+4        show the tilt optimizer
+5        show the orientation comparison
+6        save a report
+0        exit
+```
+
 ---
 
-## Calculation model (planned)
+## Calculation model
 
 ```text
 system kW      = panel watts × panel count / 1000

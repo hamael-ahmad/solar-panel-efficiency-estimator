@@ -3,7 +3,7 @@
 > **Who this is for:** every team member, especially anyone who has never written C++ before.
 > **What this is:** a living document. After every step, we add what we built, why we built it,
 > and how it works.
-> **Last updated:** 12 December 2026 — after Step 8.
+> **Last updated:** 12 December 2026 — after Step 9.
 
 **Course:** Fundamentals of Computer Programming  
 **Section:** BSAI-3A · **Submitted to:** Sahar Arshad  
@@ -23,13 +23,14 @@
 8. [Step 6 — quick estimate screen](#8-step-6--quick-estimate-screen)
 9. [Step 7 — configuration comparison](#9-step-7--configuration-comparison)
 10. [Step 8 — monthly, tilt, and orientation analysis](#10-step-8--monthly-tilt-and-orientation-analysis)
-11. [C++ words you will hear](#11-c-words-you-will-hear)
-12. [The mathematics — how we estimate solar energy](#12-the-mathematics--how-we-estimate-solar-energy)
-13. [How we check that the program is correct](#13-how-we-check-that-the-program-is-correct)
-14. [Progress log](#14-progress-log)
-15. [Questions friends and teachers may ask](#15-questions-friends-and-teachers-may-ask)
-16. [The one-minute team explanation](#16-the-one-minute-team-explanation)
-17. [What comes next](#17-what-comes-next)
+11. [Step 9 — reports, weather data, help, and demo](#11-step-9--reports-weather-data-help-and-demo)
+12. [C++ words you will hear](#12-c-words-you-will-hear)
+13. [The mathematics — how we estimate solar energy](#13-the-mathematics--how-we-estimate-solar-energy)
+14. [How we check that the program is correct](#14-how-we-check-that-the-program-is-correct)
+15. [Progress log](#15-progress-log)
+16. [Questions friends and teachers may ask](#16-questions-friends-and-teachers-may-ask)
+17. [The one-minute team explanation](#17-the-one-minute-team-explanation)
+18. [What comes next](#18-what-comes-next)
 
 ---
 
@@ -63,10 +64,11 @@ There are two planned interfaces:
 2. **Web application** — the same formulas in a visual browser interface, built after the console
    version is complete.
 
-**Current status:** the calculation engine and menu options **1–5** are fully working. The program
-can estimate one setup, rank up to ten setups, simulate all twelve months, optimize the tilt angle,
-and compare all eight orientations. Menu options 6–9 are still placeholders for reports, help, and
-demo mode. The quick formula reference is in [`docs/FORMULAS.md`](FORMULAS.md).
+**Current status:** the console application is **feature-complete (v1.0)**. All nine menu options
+work: quick estimate, comparison, monthly simulation, tilt optimizer, orientation analysis, report
+saving, weather CSV import/export, help, and demo mode. The next milestone is final testing, the
+25% submission package, and then the web application. The quick formula reference is in
+[`docs/FORMULAS.md`](FORMULAS.md).
 
 ---
 
@@ -1923,7 +1925,236 @@ and then chooses a weather condition.
 
 ---
 
-## 11. C++ words you will hear
+## 11. Step 9 — reports, weather data, help, and demo
+
+**Date:** Saturday, 12 December 2026  
+**Goal:** finish every remaining console feature and prepare the viva demo.
+
+### 11.1 Saving a report
+
+Menu option 6 writes the current analysis to a text file:
+
+```text
+solar_report_20261212_222908.txt
+```
+
+The name contains the date and time so reports never overwrite each other.
+
+The program uses an output file stream:
+
+```cpp
+ofstream report(filename);
+```
+
+The report contains:
+
+- project, course, section, and team,
+- generation date and time,
+- city, latitude, and sun hours,
+- configuration name, panels, system size, tilt, and direction,
+- performance ratio,
+- daily, monthly average, and yearly output,
+- best and weakest months,
+- the full 12-month table,
+- the comparison table when more than one configuration exists,
+- modelling notes and limitations.
+
+Example section from a real report:
+
+```text
+------------------------------------------------------------------------------
+ CONFIGURATION
+ Name       : Large 700W x 6
+ Panels     : 700.00 W x 6
+ System     : 4.20 kW
+ Tilt       : 34.00 degrees (factor 1.00)
+ Direction  : South (factor 1.00)
+ Performance : 85.00 %
+------------------------------------------------------------------------------
+ RESULTS
+ Daily      : 16.56 kWh/day
+ Monthly avg: 504.40 kWh/month
+ Yearly     : 6052.81 kWh/year
+ Best month : May (672.86 kWh)
+ Weak month : December (284.42 kWh)
+```
+
+The file is plain ASCII text, so it opens in Notepad, VS Code, or any word processor.
+
+Report files are ignored by Git:
+
+```text
+solar_report_*.txt
+```
+
+### 11.2 The timestamp helper
+
+```cpp
+string timestampText(const char* format) {
+    time_t now = time(nullptr);
+    tm* localTime = localtime(&now);
+    char buffer[64];
+    strftime(buffer, sizeof(buffer), format, localTime);
+    return string(buffer);
+}
+```
+
+- `time(nullptr)` gets the current time.
+- `localtime` converts it to the local timezone.
+- `strftime` formats it with codes such as `%Y` (year), `%m` (month), and `%H` (hour).
+
+Two formats are used:
+
+```text
+%Y%m%d_%H%M%S   → 20261212_222908   (safe file name)
+%d %b %Y %H:%M:%S → 12 Dec 2026 22:29:08  (readable report header)
+```
+
+### 11.3 Exporting weather data
+
+Menu 7 exports the current city to `weather_monthly.csv`:
+
+```text
+name,Islamabad
+latitude,33.6844
+1,3.01
+2,3.59
+3,4.94
+4,6.05
+5,6.08
+6,6.15
+7,5.23
+8,5.26
+9,5.10
+10,4.28
+11,3.45
+12,2.57
+```
+
+Why this format?
+
+- It is simple enough to read in any spreadsheet.
+- The console can import it again.
+- The future web app can download the same format.
+- The latitude is written with four decimals; sun hours with two.
+
+### 11.4 Importing weather data
+
+The import reads the file one line at a time:
+
+```cpp
+while (getline(file, line)) {
+    line = trim(line);
+    size_t comma = line.find(',');
+    string key = trim(line.substr(0, comma));
+    string value = trim(line.substr(comma + 1));
+    // name, latitude, or month number
+}
+```
+
+`trim` removes spaces, tabs, and Windows carriage returns.
+
+The importer accepts:
+
+- `name` — optional display name,
+- `latitude` — required, between −90 and 90,
+- `1` to `12` — the monthly sun hours, each between 0 and 24.
+
+It tracks which months have been seen:
+
+```cpp
+bool monthsSet[NUM_MONTHS] = {false};
+```
+
+The file is accepted only when the latitude and all twelve months are present.
+
+The average is calculated and the imported profile appears as **city 9** in the
+city-selection menus. If its name matches a built-in city, `(imported)` is appended so the two
+are easy to tell apart.
+
+### 11.5 The weather sub-menu
+
+Menu 7 opens its own small menu:
+
+```text
+ WEATHER DATA
+  1. Import weather_monthly.csv
+  2. Export current city data
+  0. Back to main menu
+```
+
+Import works without an existing analysis. Export needs a city, so it uses the latest analysis.
+
+### 11.6 The help screen
+
+Menu 8 prints a complete reference:
+
+- core formulas,
+- default performance ratio,
+- orientation and weather factors,
+- the no-double-counting rules,
+- the CSV format,
+- the Open-Meteo data source,
+- limitations.
+
+This is useful during the viva because the formulas and assumptions are visible without opening
+the documentation.
+
+### 11.7 Demo mode
+
+Menu 9 runs five preset Islamabad configurations with no typing:
+
+```text
+Large 700W x 6
+Standard 550W x 4
+Flat 550W x 4
+East 550W x 4
+Budget 550W x 2
+```
+
+It calculates them, fills the `Analysis` object, sorts the results, and prints the same comparison
+table and bar chart used by menu 2.
+
+After the demo, menu 3 (monthly), menu 4 (tilt), and menu 5 (orientation) can analyse the saved
+result immediately. This is the fastest way to demonstrate the whole project.
+
+### 11.8 Test results
+
+**Report:**
+
+- Menu 6 created `solar_report_20261212_222908.txt`.
+- The file contained location, configuration, daily/monthly/yearly results, best and worst months,
+  the full monthly table, the comparison table, and notes.
+- The report was readable as plain text.
+
+**Weather CSV:**
+
+- Export produced `weather_monthly.csv` with `latitude,33.6844` and all 12 months.
+- Import accepted the file and reported the average sun hours.
+- The imported profile appeared as city 9: `Islamabad (imported)`.
+- A quick estimate using city 9 produced **7,926.30 kWh/year**, matching the built-in city.
+
+**Help and demo:**
+
+- Menu 8 displayed all formula, data, and limitation sections.
+- Menu 9 calculated five configurations and highlighted `Large 700W x 6`.
+- The demo result remained available to menus 3–5.
+- Engine self-test still passed **3 of 3**.
+- Build completed with **zero warnings**.
+
+### 11.9 What we learned
+
+- How to write a formatted text report with `ofstream`.
+- How to create safe timestamped file names.
+- How to read and parse CSV data line by line.
+- How to validate imported values before using them.
+- How to add an optional ninth city without changing the calculation engine.
+- How to build a help screen that doubles as viva preparation.
+- How a demo mode can preload the same `Analysis` object used by every other screen.
+
+---
+
+## 12. C++ words you will hear
 
 | Word | Simple meaning |
 |---|---|
@@ -1964,12 +2195,12 @@ These will appear in the next steps.
 
 ---
 
-## 12. The mathematics — how we estimate solar energy
+## 13. The mathematics — how we estimate solar energy
 
 This section explains where each formula comes from. Read it slowly; every symbol is defined.
 A shorter quick-reference version is available in [`FORMULAS.md`](FORMULAS.md).
 
-### 12.1 Units first
+### 13.1 Units first
 
 Solar calculations mix several units. Confusing them is the most common mistake.
 
@@ -1992,7 +2223,7 @@ energy (kWh) = power (kW) × time (hours)
 
 That is why the daily formula multiplies **kW** by **hours**.
 
-### 12.2 System size
+### 13.2 System size
 
 First we convert the panel setup into kilowatts:
 
@@ -2014,7 +2245,7 @@ This is the **rated** size. It is the maximum under Standard Test Conditions: 1,
 sunlight and 25 °C panel temperature. Real conditions are usually different, which is why we apply
 correction factors.
 
-### 12.3 Peak sun hours
+### 13.3 Peak sun hours
 
 The sun does not shine at a constant 1,000 W/m² all day. It rises, strengthens, and sets. To make
 the math simple, we convert the whole day's sunlight into **equivalent full-sun hours**:
@@ -2053,7 +2284,7 @@ For Islamabad, the average is about 16.7 MJ/m²/day:
 
 This is why the city profile for Islamabad says **4.64 h/day**.
 
-### 12.4 Tilt factor — and how we made the formula
+### 13.4 Tilt factor — and how we made the formula
 
 A panel produces the most when sunlight hits it as directly as possible.
 
@@ -2120,7 +2351,7 @@ is lower, so a steeper panel is better.
 the year, the time of day, and the sun's east-to-west path. Our model is good for comparing
 configurations, not for a professional site survey.
 
-### 12.5 Orientation factor
+### 13.5 Orientation factor
 
 The compass direction also matters. In Pakistan, south-facing panels receive the most annual
 sunlight because the sun spends most of its time in the southern part of the sky.
@@ -2141,7 +2372,7 @@ We use these rule-of-thumb factors:
 These numbers are **engineering approximations**, not exact physics. They can be adjusted if we
 find better local data. Their purpose is to rank configurations sensibly.
 
-### 12.6 Weather factor
+### 13.6 Weather factor
 
 Weather affects output: clouds block sunlight, rain reduces it further, and haze or smog scatters
 light.
@@ -2169,7 +2400,7 @@ city profile mode   → weather is already inside the sun-hour data → do not a
 manual mode         → user gives clear-sky hours → apply the weather factor
 ```
 
-### 12.7 Performance ratio (system derate)
+### 13.7 Performance ratio (system derate)
 
 No real solar system delivers 100% of its rated power. Energy is lost in several places:
 
@@ -2205,7 +2436,7 @@ PR = 0.85
 That means we expect the system to deliver **85%** of its ideal output. The user can change this
 later through inverter and loss inputs.
 
-### 12.8 The daily energy formula
+### 13.8 The daily energy formula
 
 Now we combine everything:
 
@@ -2243,7 +2474,7 @@ daily kWh = 5.5 × 4.64 × 1.00 × 1.00 × 0.85
 
 So this system should produce about **21.7 kWh per day** on an average day.
 
-### 12.9 Monthly and yearly energy
+### 13.9 Monthly and yearly energy
 
 A year is not 365 identical days. Each month has different sun hours and a different number of
 days. So we calculate each month separately:
@@ -2296,7 +2527,7 @@ This is close to the 21.69 estimate from the annual average sun hours. The small
 because months have different lengths and different sunlight. Using the monthly table is more
 accurate.
 
-### 12.10 Performance ratio check
+### 13.10 Performance ratio check
 
 The performance ratio tells us what fraction of the ideal output we actually got:
 
@@ -2315,7 +2546,7 @@ ratio = 21.69 / 25.52 = 0.85 = 85%
 This matches our chosen PR, which is a good sanity check. If the number came out above 100%, we
 would know there is a bug (or double counting).
 
-### 12.11 Comparing configurations
+### 13.11 Comparing configurations
 
 To find the best setup, we do the same calculation for each configuration and compare the annual
 results.
@@ -2349,7 +2580,7 @@ What this table teaches:
 - The “best” configuration is the one with the highest annual kWh, not necessarily the cheapest.
   Cost and payback can be added as extra comparison columns.
 
-### 12.12 Money and environmental formulas (planned optional features)
+### 13.12 Money and environmental formulas (planned optional features)
 
 These are not part of the first working version, but they are useful for the final demo.
 
@@ -2443,7 +2674,7 @@ inverter kW = peak load in watts × 1.25 / 1,000
 
 The **1.25** is a safety margin for surge currents when appliances start.
 
-### 12.13 What the model ignores
+### 13.13 What the model ignores
 
 We must be honest about limitations:
 
@@ -2460,7 +2691,7 @@ The tool is for **learning and comparing options**, not for signing a installati
 
 ---
 
-## 13. How we check that the program is correct
+## 14. How we check that the program is correct
 
 We do not trust a program just because it runs. We compare it with hand calculations.
 
@@ -2517,7 +2748,7 @@ problem.
 
 ---
 
-## 14. Progress log
+## 15. Progress log
 
 ### Done
 
@@ -2575,9 +2806,16 @@ problem.
   - Added the weather factor reference with a no-double-counting note.
   - Verified all results against the parity values.
 
+- [x] **Step 9 — Reports, weather data, help, and demo**
+  - Added the timestamped text report with full monthly and comparison sections.
+  - Added weather CSV export and import.
+  - Added the imported weather profile as an optional ninth city.
+  - Added the complete formulas and help screen.
+  - Added the one-key five-configuration demo mode.
+  - Verified report contents, CSV round-trip, help, and demo.
+
 ### Next
 
-- [ ] **Step 9 — Reports, help, and demo mode**
 - [ ] **Step 10 — Testing and 25% submission package**
 - [ ] **Phase 4 — Web application**
 - [ ] **Phase 5 — Final submission**
@@ -2586,7 +2824,7 @@ This log gets updated after every working session. If a step is not checked, it 
 
 ---
 
-## 15. Questions friends and teachers may ask
+## 16. Questions friends and teachers may ask
 
 ### “Why C++? Why not Python?”
 
@@ -2650,7 +2888,7 @@ You do not need to memorise every line of code, but you should understand why ea
 
 ---
 
-## 16. The one-minute team explanation
+## 17. The one-minute team explanation
 
 If someone asks what our project does, say this:
 
@@ -2665,18 +2903,19 @@ That is the project in under a minute.
 
 ---
 
-## 17. What comes next
+## 18. What comes next
 
-**Step 8 is complete.** We now have:
+**Step 9 is complete.** The console application is now feature-complete at **v1.0**:
 
-- A working **Quick Estimate** screen.
-- A working **Configuration Comparison** screen for 2–10 setups.
-- A full **12-month simulation** with best and worst months.
-- A **tilt optimizer** with seasonal advice.
-- An **orientation comparison** with a weather factor reference.
+- Quick Estimate, Comparison, Monthly, Tilt, and Orientation screens.
+- Timestamped report files.
+- Weather CSV import/export with an optional ninth city.
+- Full formulas/help screen.
+- One-key demo mode for the viva.
 
-**Step 9** adds the final console features: saving a report file, importing weather data, a full
-formulas/help screen, and a one-key demo mode for the viva.
+**Step 10** is the final quality pass: full testing, screenshots, README/testing updates, and the
+**25% submission package** for Tuesday 15 December. The web application follows after the console
+submission.
 
 Every time we finish a step, this guide gets a new entry in the progress log, and the relevant
 section is expanded with the code we actually wrote.

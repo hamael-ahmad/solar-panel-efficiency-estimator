@@ -12,7 +12,7 @@
  *  Submitted to: Sahar Arshad
  *
  *  File    : solar_estimator.cpp
- *  Version : v0.2 - Data Structures and Menu
+ *  Version : v1.0 - Console Release
  *
  *  Build:
  *    ./build.sh
@@ -28,6 +28,8 @@
 #include <limits>
 #include <cmath>
 #include <sstream>
+#include <fstream>
+#include <ctime>
 
 using namespace std;
 
@@ -35,7 +37,7 @@ using namespace std;
 // Constants
 // ---------------------------------------------------------------------------
 const string PROJECT_TITLE = "SOLAR PANEL EFFICIENCY ESTIMATOR";
-const string PROJECT_VERSION = "v0.6 - Monthly and Tilt Analysis";
+const string PROJECT_VERSION = "v1.0 - Console Release";
 const int LINE_WIDTH = 78;
 
 const int NUM_MONTHS = 12;
@@ -108,6 +110,10 @@ const CityProfile CITIES[NUM_CITIES] = {
                               5.22, 4.99, 5.02, 4.37, 3.56, 2.85}, 4.73}
 };
 
+// Optional imported weather profile. When loaded, it appears as a ninth city.
+bool g_hasImportedCity = false;
+CityProfile g_importedCity;
+
 const string ORIENTATION_NAMES[NUM_ORIENTATIONS] = {
     "South", "Southeast", "Southwest", "East",
     "West", "Northeast", "Northwest", "North"
@@ -155,6 +161,22 @@ string formatDouble(double value, int decimals) {
     return output.str();
 }
 
+string timestampText(const char* format) {
+    time_t now = time(nullptr);
+    tm* localTime = localtime(&now);
+
+    if (localTime == nullptr) {
+        return "unknown";
+    }
+
+    char buffer[64];
+    if (strftime(buffer, sizeof(buffer), format, localTime) == 0) {
+        return "unknown";
+    }
+
+    return string(buffer);
+}
+
 void printBanner() {
     printLine();
     printCentered(PROJECT_TITLE);
@@ -178,7 +200,7 @@ void printMenu() {
     cout << "  4. Tilt-angle optimizer\n";
     cout << "  5. Weather & orientation\n";
     cout << "  6. Save report\n";
-    cout << "  7. Import weather data\n";
+    cout << "  7. Import / export weather data\n";
     cout << "  8. Formulas & help\n";
     cout << "  9. Demo mode\n";
     cout << "  0. Exit\n";
@@ -233,6 +255,17 @@ double readDouble(const string& prompt, double minValue, double maxValue) {
             clearInputLine();
         }
     }
+}
+
+string trim(const string& text) {
+    size_t first = text.find_first_not_of(" \t\r\n");
+
+    if (first == string::npos) {
+        return "";
+    }
+
+    size_t last = text.find_last_not_of(" \t\r\n");
+    return text.substr(first, last - first + 1);
 }
 
 // Read a full line of text. Call clearInputLine() first if the previous
@@ -338,20 +371,8 @@ void calculateResult(Result& result, const PanelConfig& config,
 
 // ---------------------------------------------------------------------------
 // Feature screens
-// Each feature is wired into the menu now and will be filled in later.
 // ---------------------------------------------------------------------------
-void showPlaceholder(const string& title, const string& plannedStep) {
-    printLine();
-    cout << " " << title << "\n";
-    printLine();
-
-    cout << "\n This feature is planned for " << plannedStep << ".\n";
-    cout << " The data structures and calculation engine are already in place.\n";
-
-    waitForEnter();
-}
-
-int selectCity() {
+CityProfile selectCity() {
     cout << " Available cities:\n";
 
     for (int i = 0; i < NUM_CITIES; ++i) {
@@ -362,7 +383,24 @@ int selectCity() {
              << " h/day\n";
     }
 
-    return readInt(" Select city: ", 1, NUM_CITIES) - 1;
+    int totalChoices = NUM_CITIES;
+
+    if (g_hasImportedCity) {
+        ++totalChoices;
+        cout << "  " << totalChoices << ". "
+             << left << setw(12) << g_importedCity.name << right
+             << " latitude " << formatDouble(g_importedCity.latitude, 2)
+             << "   average " << formatDouble(g_importedCity.annualSun, 2)
+             << " h/day\n";
+    }
+
+    int choice = readInt(" Select city: ", 1, totalChoices) - 1;
+
+    if (choice < NUM_CITIES) {
+        return CITIES[choice];
+    }
+
+    return g_importedCity;
 }
 
 int selectOrientation() {
@@ -390,8 +428,7 @@ void runQuickEstimate(Analysis& analysis) {
     printLine();
     cout << " Choose a city, then enter the panel configuration.\n\n";
 
-    int cityIndex = selectCity();
-    const CityProfile& city = CITIES[cityIndex];
+    CityProfile city = selectCity();
 
     cout << '\n';
     PanelConfig config;
@@ -522,8 +559,7 @@ void runComparison(Analysis& analysis) {
     cout << " Compare up to " << MAX_CONFIGS << " setups for one city.\n";
     cout << " Results are ranked by yearly output.\n\n";
 
-    int cityIndex = selectCity();
-    const CityProfile& city = CITIES[cityIndex];
+    CityProfile city = selectCity();
 
     int count = readInt(" How many configurations (2-10): ", 2, MAX_CONFIGS);
 
@@ -832,20 +868,402 @@ void runWeatherOrientation(const Analysis& analysis) {
     waitForEnter();
 }
 
-void runSaveReport() {
-    showPlaceholder("SAVE REPORT", "Step 9");
+void importWeatherData() {
+    printLine();
+    cout << " IMPORT WEATHER DATA\n";
+    printLine();
+
+    ifstream file("weather_monthly.csv");
+
+    if (!file) {
+        cout << "\n weather_monthly.csv was not found in the project folder.\n";
+        cout << "\n Expected format:\n";
+        cout << "   name,My city\n";
+        cout << "   latitude,33.6844\n";
+        cout << "   1,3.01\n";
+        cout << "   2,3.59\n";
+        cout << "   ...\n";
+        cout << "   12,2.57\n";
+        cout << "\n Use menu 7 option 2 to export a working example first.\n";
+        waitForEnter();
+        return;
+    }
+
+    CityProfile loaded;
+    loaded.name = "Imported weather data";
+    loaded.latitude = 0.0;
+    loaded.annualSun = 0.0;
+
+    double monthlyValues[NUM_MONTHS] = {0};
+    bool monthsSet[NUM_MONTHS] = {false};
+    bool hasLatitude = false;
+    int monthsFound = 0;
+
+    string line;
+
+    while (getline(file, line)) {
+        line = trim(line);
+
+        if (line.empty() || line[0] == '#') {
+            continue;
+        }
+
+        size_t comma = line.find(',');
+        if (comma == string::npos) {
+            continue;
+        }
+
+        string key = trim(line.substr(0, comma));
+        string value = trim(line.substr(comma + 1));
+
+        if (key == "name") {
+            if (!value.empty()) {
+                loaded.name = value;
+            }
+        } else if (key == "latitude") {
+            istringstream parser(value);
+            if (parser >> loaded.latitude) {
+                hasLatitude = true;
+            }
+        } else {
+            istringstream keyParser(key);
+            int month = 0;
+
+            if (!(keyParser >> month) || month < 1 || month > NUM_MONTHS) {
+                continue;
+            }
+
+            istringstream valueParser(value);
+            double hours = 0.0;
+
+            if (!(valueParser >> hours) || hours < 0.0 || hours > 24.0) {
+                continue;
+            }
+
+            monthlyValues[month - 1] = hours;
+
+            if (!monthsSet[month - 1]) {
+                monthsSet[month - 1] = true;
+                ++monthsFound;
+            }
+        }
+    }
+
+    file.close();
+
+    bool valid = hasLatitude
+              && loaded.latitude >= -90.0
+              && loaded.latitude <= 90.0
+              && monthsFound == NUM_MONTHS;
+
+    if (!valid) {
+        cout << "\n The file is incomplete or invalid.\n";
+        cout << " It must contain a latitude and all 12 months (1-12).\n";
+        cout << " Each sun-hour value must be between 0 and 24.\n";
+        waitForEnter();
+        return;
+    }
+
+    double total = 0.0;
+
+    for (int month = 0; month < NUM_MONTHS; ++month) {
+        loaded.monthlySun[month] = monthlyValues[month];
+        total += monthlyValues[month];
+    }
+
+    loaded.annualSun = total / NUM_MONTHS;
+
+    for (int i = 0; i < NUM_CITIES; ++i) {
+        if (loaded.name == CITIES[i].name) {
+            loaded.name += " (imported)";
+            break;
+        }
+    }
+
+    g_importedCity = loaded;
+    g_hasImportedCity = true;
+
+    cout << "\n Imported successfully.\n";
+    cout << " Name     : " << loaded.name << '\n';
+    cout << " Latitude : " << formatDouble(loaded.latitude, 2) << " degrees\n";
+    cout << " Average  : " << formatDouble(loaded.annualSun, 2) << " h/day\n";
+    cout << " Monthly  :";
+
+    for (int month = 0; month < NUM_MONTHS; ++month) {
+        cout << " " << formatDouble(loaded.monthlySun[month], 2);
+    }
+
+    cout << "\n\n The imported city is now available as city "
+         << (NUM_CITIES + 1) << " in the city menus.\n";
+
+    waitForEnter();
 }
 
-void runImportWeather() {
-    showPlaceholder("IMPORT WEATHER DATA", "Step 9");
+void exportWeatherData(const Analysis& analysis) {
+    if (!requireAnalysis(analysis)) {
+        return;
+    }
+
+    const CityProfile& city = analysis.city;
+    ofstream file("weather_monthly.csv");
+
+    if (!file) {
+        printLine();
+        cout << " Could not create weather_monthly.csv.\n";
+        waitForEnter();
+        return;
+    }
+
+    file << fixed;
+    file << "name," << city.name << "\n";
+    file << setprecision(4);
+    file << "latitude," << city.latitude << "\n";
+    file << setprecision(2);
+
+    for (int month = 0; month < NUM_MONTHS; ++month) {
+        file << (month + 1) << "," << city.monthlySun[month] << "\n";
+    }
+
+    file.close();
+
+    printLine();
+    cout << " WEATHER DATA EXPORTED\n";
+    printLine();
+    cout << " File : weather_monthly.csv\n";
+    cout << " City : " << city.name << '\n';
+    cout << " This file can be imported again or used by the web app.\n";
+
+    waitForEnter();
+}
+
+void runWeatherData(Analysis& analysis) {
+    int choice = -1;
+
+    while (choice != 0) {
+        printLine();
+        cout << " WEATHER DATA\n";
+        printLine();
+        cout << "  1. Import weather_monthly.csv\n";
+        cout << "  2. Export current city data\n";
+        cout << "  0. Back to main menu\n";
+        printLine('-');
+
+        choice = readInt(" Enter choice: ", 0, 2);
+
+        if (choice == 1) {
+            importWeatherData();
+        } else if (choice == 2) {
+            exportWeatherData(analysis);
+        }
+    }
+}
+
+void runSaveReport(const Analysis& analysis) {
+    if (!requireAnalysis(analysis)) {
+        return;
+    }
+
+    const Result& best = analysis.results[0];
+    const CityProfile& city = analysis.city;
+    int bestMonth = bestMonthIndex(best);
+    int worstMonth = worstMonthIndex(best);
+
+    string filename = "solar_report_"
+                    + timestampText("%Y%m%d_%H%M%S")
+                    + ".txt";
+
+    ofstream report(filename);
+
+    if (!report) {
+        printLine();
+        cout << " Could not create the report file.\n";
+        waitForEnter();
+        return;
+    }
+
+    report << fixed << setprecision(2);
+    report << string(LINE_WIDTH, '=') << "\n";
+    report << " SOLAR PANEL EFFICIENCY ESTIMATOR - ANALYSIS REPORT\n";
+    report << string(LINE_WIDTH, '=') << "\n";
+    report << " Generated  : " << timestampText("%d %b %Y %H:%M:%S") << "\n";
+    report << " Course     : Fundamentals of Computer Programming\n";
+    report << " Section    : BSAI-3A\n";
+    report << " Team       : Hamail Ahmad (585160), Manahil Fatima (593296), "
+           << "Zaib Fatima (612199)\n";
+    report << string(LINE_WIDTH, '-') << "\n";
+    report << " LOCATION\n";
+    report << " City       : " << city.name << "\n";
+    report << " Latitude   : " << city.latitude << " degrees\n";
+    report << " Sun hours  : " << city.annualSun
+           << " h/day (annual average, weather included)\n";
+    report << string(LINE_WIDTH, '-') << "\n";
+    report << " CONFIGURATION\n";
+    report << " Name       : " << best.config.name << "\n";
+    report << " Panels     : " << best.config.panelWatts
+           << " W x " << best.config.panelCount << "\n";
+    report << " System     : " << systemSizeKW(best.config) << " kW\n";
+    report << " Tilt       : " << best.config.tilt << " degrees (factor "
+           << tiltFactorFor(best.config.tilt, city.latitude) << ")\n";
+    report << " Direction  : " << ORIENTATION_NAMES[best.config.orientationIndex]
+           << " (factor " << orientationFactorFor(best.config.orientationIndex) << ")\n";
+    report << " Performance : " << best.performance << " %\n";
+    report << string(LINE_WIDTH, '-') << "\n";
+    report << " RESULTS\n";
+    report << " Daily      : " << best.dailyKWh << " kWh/day\n";
+    report << " Monthly avg: " << best.annualKWh / 12.0 << " kWh/month\n";
+    report << " Yearly     : " << best.annualKWh << " kWh/year\n";
+    report << " Best month : " << MONTH_NAMES[bestMonth] << " ("
+           << best.monthlyKWh[bestMonth] << " kWh)\n";
+    report << " Weak month : " << MONTH_NAMES[worstMonth] << " ("
+           << best.monthlyKWh[worstMonth] << " kWh)\n";
+    report << string(LINE_WIDTH, '-') << "\n";
+    report << " MONTHLY BREAKDOWN\n";
+    report << left << setw(12) << "Month"
+           << right << setw(8) << "Sun h"
+           << setw(8) << "Days"
+           << setw(14) << "Monthly kWh" << "\n";
+
+    for (int month = 0; month < NUM_MONTHS; ++month) {
+        report << left << setw(12) << MONTH_NAMES[month]
+               << right << setw(8) << city.monthlySun[month]
+               << setw(8) << MONTH_DAYS[month]
+               << setw(14) << best.monthlyKWh[month] << "\n";
+    }
+
+    report << string(LINE_WIDTH, '-') << "\n";
+
+    if (analysis.count > 1) {
+        report << " CONFIGURATION COMPARISON\n";
+        report << left << setw(5) << "Rank"
+               << setw(20) << "Configuration"
+               << right << setw(8) << "kW"
+               << setw(10) << "Daily"
+               << setw(12) << "Yearly" << "\n";
+
+        for (int i = 0; i < analysis.count; ++i) {
+            const Result& result = analysis.results[i];
+
+            report << left << setw(5) << (i + 1)
+                   << setw(20) << shortenedName(result.config.name, 18)
+                   << right << setw(8) << systemSizeKW(result.config)
+                   << setw(10) << result.dailyKWh
+                   << setw(12) << result.annualKWh << "\n";
+        }
+
+        report << string(LINE_WIDTH, '-') << "\n";
+    }
+
+    report << " NOTES\n";
+    report << " - City sun hours already include real weather.\n";
+    report << " - Performance includes tilt, orientation, and system losses.\n";
+    report << " - Financial results are not included in this report.\n";
+    report << " - Results are estimates, not a professional site survey.\n";
+    report << string(LINE_WIDTH, '=') << "\n";
+
+    report.close();
+
+    printLine();
+    cout << " REPORT SAVED\n";
+    printLine();
+    cout << " File : " << filename << "\n";
+    cout << " Location : " << city.name << '\n';
+    cout << " Configuration : " << best.config.name << '\n';
+    cout << " Yearly output : " << formatDouble(best.annualKWh, 2) << " kWh\n";
+
+    if (analysis.count > 1) {
+        cout << " The report also contains the full comparison table.\n";
+    }
+
+    waitForEnter();
 }
 
 void runHelp() {
-    showPlaceholder("FORMULAS & HELP", "Step 9");
+    printLine();
+    cout << " FORMULAS & HELP\n";
+    printLine();
+    cout << " CORE FORMULAS\n";
+    cout << "   system kW     = panel W x panel count / 1000\n";
+    cout << "   tilt factor   = cos(tilt - |latitude|), clamped 0..1\n";
+    cout << "   daily kWh     = system kW x sun hours x tilt factor\n";
+    cout << "                   x orientation factor x performance ratio\n";
+    cout << "   monthly kWh   = daily kWh x days in that month\n";
+    cout << "   annual kWh    = sum of all 12 monthly values\n";
+    cout << "   performance   = actual output / ideal output x 100\n";
+    printLine('-');
+    cout << " DEFAULT VALUES\n";
+    cout << "   Performance ratio : " << formatDouble(SYSTEM_DERATE, 2) << "\n";
+    cout << "   Orientation       : South 1.00, SE/SW 0.95, E/W 0.80,\n";
+    cout << "                       NE/NW 0.60, North 0.45\n";
+    cout << "   Weather (manual)  : Clear 1.00, Partly 0.80, Cloudy 0.55,\n";
+    cout << "                       Rainy 0.25, Hazy 0.60\n";
+    printLine('-');
+    cout << " IMPORTANT RULES\n";
+    cout << "   - Panel watts already include panel efficiency.\n";
+    cout << "   - City sun hours already include real weather.\n";
+    cout << "   - Do not apply a weather factor to city data.\n";
+    cout << "   - Use each month's own sun hours and day count.\n";
+    printLine('-');
+    cout << " CSV FORMAT FOR IMPORT\n";
+    cout << "   name,My city\n";
+    cout << "   latitude,33.6844\n";
+    cout << "   1,3.01\n";
+    cout << "   2,3.59\n";
+    cout << "   ...\n";
+    cout << "   12,2.57\n";
+    printLine('-');
+    cout << " DATA SOURCE\n";
+    cout << "   Open-Meteo Historical Weather API (2025)\n";
+    cout << "   Daily radiation in MJ/m2 divided by 3.6 gives sun hours.\n";
+    printLine('-');
+    cout << " LIMITATIONS\n";
+    cout << "   Simplified tilt/orientation model; no shading, dust, ageing,\n";
+    cout << "   roof geometry, or financing. Educational estimate only.\n";
+    printLine();
+
+    waitForEnter();
 }
 
-void runDemo() {
-    showPlaceholder("DEMO MODE", "Step 9");
+void runDemo(Analysis& analysis) {
+    const CityProfile& city = CITIES[2];   // Islamabad
+
+    PanelConfig configs[5] = {
+        {"Large 700W x 6", 700.0, 6, 34.0, 0},
+        {"Standard 550W x 4", 550.0, 4, 34.0, 0},
+        {"Flat 550W x 4", 550.0, 4, 0.0, 0},
+        {"East 550W x 4", 550.0, 4, 34.0, 3},
+        {"Budget 550W x 2", 550.0, 2, 34.0, 0}
+    };
+
+    printLine();
+    cout << " DEMO MODE - ISLAMABAD\n";
+    printLine();
+    cout << " Running five preset configurations for the viva...\n\n";
+
+    for (int i = 0; i < 5; ++i) {
+        calculateResult(analysis.results[i], configs[i], city);
+    }
+
+    analysis.city = city;
+    analysis.count = 5;
+    analysis.valid = true;
+
+    sortResultsByAnnual(analysis.results, analysis.count);
+
+    printComparisonTable(analysis);
+    printAnnualBarChart(analysis);
+
+    const Result& best = analysis.results[0];
+    int bestMonth = bestMonthIndex(best);
+    int worstMonth = worstMonthIndex(best);
+
+    cout << "\n Best configuration : " << best.config.name << '\n';
+    cout << " Best month         : " << MONTH_NAMES[bestMonth] << " ("
+         << formatDouble(best.monthlyKWh[bestMonth], 1) << " kWh)\n";
+    cout << " Weakest month      : " << MONTH_NAMES[worstMonth] << " ("
+         << formatDouble(best.monthlyKWh[worstMonth], 1) << " kWh)\n";
+    cout << " The demo result is saved. Menus 3, 4, and 5 can now analyse it.\n";
+
+    waitForEnter();
 }
 
 // ---------------------------------------------------------------------------
@@ -936,7 +1354,7 @@ int main(int argc, char* argv[]) {
          << NUM_WEATHER << " weather presets, "
          << MAX_CONFIGS << " configuration slots.\n";
     cout << " Calculation engine ready. Verify with: ./run.sh --test\n";
-    cout << " Menu options 1-5 are active. Reports, help, and demo are placeholders.\n";
+    cout << " All console features are active. Try demo mode from menu 9.\n";
 
     int choice = -1;
 
@@ -961,16 +1379,16 @@ int main(int argc, char* argv[]) {
                 runWeatherOrientation(analysis);
                 break;
             case 6:
-                runSaveReport();
+                runSaveReport(analysis);
                 break;
             case 7:
-                runImportWeather();
+                runWeatherData(analysis);
                 break;
             case 8:
                 runHelp();
                 break;
             case 9:
-                runDemo();
+                runDemo(analysis);
                 break;
             case 0:
                 cout << "\n Goodbye!\n";
