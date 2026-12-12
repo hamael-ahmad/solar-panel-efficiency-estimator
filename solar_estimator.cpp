@@ -35,7 +35,7 @@ using namespace std;
 // Constants
 // ---------------------------------------------------------------------------
 const string PROJECT_TITLE = "SOLAR PANEL EFFICIENCY ESTIMATOR";
-const string PROJECT_VERSION = "v0.5 - Configuration Comparison";
+const string PROJECT_VERSION = "v0.6 - Monthly and Tilt Analysis";
 const int LINE_WIDTH = 78;
 
 const int NUM_MONTHS = 12;
@@ -566,16 +566,270 @@ void runComparison(Analysis& analysis) {
     waitForEnter();
 }
 
-void runMonthlySimulation() {
-    showPlaceholder("12-MONTH SIMULATION", "Step 8");
+bool requireAnalysis(const Analysis& analysis) {
+    if (analysis.valid && analysis.count > 0) {
+        return true;
+    }
+
+    printLine();
+    cout << " NO ANALYSIS AVAILABLE\n";
+    printLine();
+    cout << "\n Run Quick Estimate (menu 1) or Compare Configurations (menu 2) first.\n";
+
+    waitForEnter();
+    return false;
 }
 
-void runTiltOptimizer() {
-    showPlaceholder("TILT-ANGLE OPTIMIZER", "Step 8");
+void printAnalysisHeader(const Analysis& analysis) {
+    const Result& result = analysis.results[0];
+
+    cout << " City          : " << analysis.city.name << '\n';
+    cout << " Configuration : " << result.config.name << '\n';
+    cout << " System size   : " << formatDouble(systemSizeKW(result.config), 2) << " kW\n";
+    cout << " Tilt          : " << formatDouble(result.config.tilt, 1) << " degrees\n";
+    cout << " Orientation   : " << ORIENTATION_NAMES[result.config.orientationIndex] << '\n';
 }
 
-void runWeatherOrientation() {
-    showPlaceholder("WEATHER & ORIENTATION", "Step 8");
+int bestMonthIndex(const Result& result) {
+    int best = 0;
+
+    for (int month = 1; month < NUM_MONTHS; ++month) {
+        if (result.monthlyKWh[month] > result.monthlyKWh[best]) {
+            best = month;
+        }
+    }
+
+    return best;
+}
+
+int worstMonthIndex(const Result& result) {
+    int worst = 0;
+
+    for (int month = 1; month < NUM_MONTHS; ++month) {
+        if (result.monthlyKWh[month] < result.monthlyKWh[worst]) {
+            worst = month;
+        }
+    }
+
+    return worst;
+}
+
+void runMonthlySimulation(const Analysis& analysis) {
+    if (!requireAnalysis(analysis)) {
+        return;
+    }
+
+    const Result& result = analysis.results[0];
+    const CityProfile& city = analysis.city;
+    double bestMonthly = result.monthlyKWh[bestMonthIndex(result)];
+
+    printLine();
+    cout << " 12-MONTH SIMULATION - " << city.name << '\n';
+    printLine();
+    printAnalysisHeader(analysis);
+    printLine('-');
+    cout << left << setw(11) << "Month"
+         << right << setw(7) << "Sun h"
+         << setw(6) << "Days"
+         << setw(14) << "Monthly kWh"
+         << "   Bar\n";
+    printLine('-');
+
+    for (int month = 0; month < NUM_MONTHS; ++month) {
+        int barLength = (bestMonthly > 0.0)
+            ? static_cast<int>(result.monthlyKWh[month] / bestMonthly * 30.0)
+            : 0;
+
+        if (barLength < 1 && result.monthlyKWh[month] > 0.0) {
+            barLength = 1;
+        }
+
+        cout << left << setw(11) << MONTH_NAMES[month]
+             << right << setw(7) << formatDouble(city.monthlySun[month], 2)
+             << setw(6) << MONTH_DAYS[month]
+             << setw(14) << formatDouble(result.monthlyKWh[month], 1)
+             << "   " << string(barLength, '#') << "\n";
+    }
+
+    printLine('-');
+
+    int best = bestMonthIndex(result);
+    int worst = worstMonthIndex(result);
+
+    cout << " Annual total  : " << formatDouble(result.annualKWh, 2) << " kWh\n";
+    cout << " Average day   : " << formatDouble(result.annualKWh / 365.0, 2)
+         << " kWh/day\n";
+    cout << " Best month    : " << MONTH_NAMES[best] << " ("
+         << formatDouble(result.monthlyKWh[best], 1) << " kWh)\n";
+    cout << " Weakest month : " << MONTH_NAMES[worst] << " ("
+         << formatDouble(result.monthlyKWh[worst], 1) << " kWh)\n";
+    printLine();
+    cout << " Monthly values use each month's own sun hours and day count.\n";
+
+    waitForEnter();
+}
+
+void runTiltOptimizer(const Analysis& analysis) {
+    if (!requireAnalysis(analysis)) {
+        return;
+    }
+
+    const CityProfile& city = analysis.city;
+    const Result& baseResult = analysis.results[0];
+    PanelConfig baseConfig = baseResult.config;
+
+    double bestAnnual = -1.0;
+    int bestAngle = 0;
+
+    // Search every degree for the true model best.
+    for (int angle = 0; angle <= 90; ++angle) {
+        PanelConfig test = baseConfig;
+        test.tilt = angle;
+        double annual = calculateAnnual(test, city);
+
+        if (annual > bestAnnual) {
+            bestAnnual = annual;
+            bestAngle = angle;
+        }
+    }
+
+    printLine();
+    cout << " TILT-ANGLE OPTIMIZER - " << city.name << '\n';
+    printLine();
+    printAnalysisHeader(analysis);
+    cout << " Latitude      : " << formatDouble(city.latitude, 2) << " degrees\n";
+    printLine('-');
+    cout << left << setw(8) << "Tilt"
+         << right << setw(14) << "Annual kWh" << "   Bar\n";
+    printLine('-');
+
+    for (int angle = 0; angle <= 90; angle += 5) {
+        PanelConfig test = baseConfig;
+        test.tilt = angle;
+        double annual = calculateAnnual(test, city);
+        int barLength = (bestAnnual > 0.0)
+            ? static_cast<int>(annual / bestAnnual * 34.0)
+            : 0;
+
+        if (barLength < 1 && annual > 0.0) {
+            barLength = 1;
+        }
+
+        cout << left << setw(8) << (to_string(angle) + " deg")
+             << right << setw(14) << formatDouble(annual, 1)
+             << "   " << string(barLength, '#');
+
+        if (angle == bestAngle) {
+            cout << "  <-- best";
+        }
+        cout << "\n";
+    }
+
+    printLine('-');
+    cout << " Best fixed tilt : " << bestAngle << " deg ("
+         << formatDouble(bestAnnual, 2) << " kWh/year)\n";
+
+    double currentAnnual = baseResult.annualKWh;
+    if (currentAnnual > 0.0) {
+        double gain = (bestAnnual - currentAnnual) / currentAnnual * 100.0;
+        cout << " Current tilt    : " << formatDouble(baseConfig.tilt, 1)
+             << " deg (" << formatDouble(currentAnnual, 2) << " kWh/year)\n";
+        cout << " Gain if changed : " << formatDouble(gain, 2) << " %\n";
+    }
+
+    double summerTilt = fabs(city.latitude) - 15.0;
+    double winterTilt = fabs(city.latitude) + 15.0;
+
+    if (summerTilt < 0.0) {
+        summerTilt = 0.0;
+    }
+    if (winterTilt > 90.0) {
+        winterTilt = 90.0;
+    }
+
+    cout << "\n Seasonal rule of thumb:\n";
+    cout << "   Summer (Apr-Sep) : " << formatDouble(summerTilt, 0) << " deg\n";
+    cout << "   Year-round       : " << formatDouble(fabs(city.latitude), 0) << " deg\n";
+    cout << "   Winter (Oct-Mar) : " << formatDouble(winterTilt, 0) << " deg\n";
+    cout << " A fixed panel is usually set near the year-round value.\n";
+    cout << " The search used 1-degree steps; the table shows every 5 degrees.\n";
+
+    waitForEnter();
+}
+
+void runWeatherOrientation(const Analysis& analysis) {
+    if (!requireAnalysis(analysis)) {
+        return;
+    }
+
+    const CityProfile& city = analysis.city;
+    const PanelConfig baseConfig = analysis.results[0].config;
+
+    double annualByOrientation[NUM_ORIENTATIONS];
+    double bestAnnual = -1.0;
+    int bestIndex = 0;
+
+    for (int i = 0; i < NUM_ORIENTATIONS; ++i) {
+        PanelConfig test = baseConfig;
+        test.orientationIndex = i;
+        annualByOrientation[i] = calculateAnnual(test, city);
+
+        if (annualByOrientation[i] > bestAnnual) {
+            bestAnnual = annualByOrientation[i];
+            bestIndex = i;
+        }
+    }
+
+    printLine();
+    cout << " WEATHER & ORIENTATION - " << city.name << '\n';
+    printLine();
+    printAnalysisHeader(analysis);
+    printLine('-');
+    cout << " PANEL ORIENTATION COMPARISON\n";
+    printLine('-');
+    cout << left << setw(12) << "Direction"
+         << right << setw(8) << "Factor"
+         << setw(14) << "Annual kWh"
+         << "   Bar\n";
+    printLine('-');
+
+    for (int i = 0; i < NUM_ORIENTATIONS; ++i) {
+        int barLength = (bestAnnual > 0.0)
+            ? static_cast<int>(annualByOrientation[i] / bestAnnual * 34.0)
+            : 0;
+
+        if (barLength < 1 && annualByOrientation[i] > 0.0) {
+            barLength = 1;
+        }
+
+        cout << left << setw(12) << ORIENTATION_NAMES[i]
+             << right << setw(8) << formatDouble(ORIENTATION_FACTORS[i], 2)
+             << setw(14) << formatDouble(annualByOrientation[i], 1)
+             << "   " << string(barLength, '#');
+
+        if (i == bestIndex) {
+            cout << "  <-- best";
+        }
+        cout << "\n";
+    }
+
+    printLine('-');
+    cout << " Best direction : " << ORIENTATION_NAMES[bestIndex]
+         << " (" << formatDouble(bestAnnual, 2) << " kWh/year)\n";
+
+    cout << "\n WEATHER FACTOR REFERENCE\n";
+    printLine('-');
+
+    for (int i = 0; i < NUM_WEATHER; ++i) {
+        cout << " " << left << setw(16) << WEATHER_NAMES[i]
+             << right << setw(6) << formatDouble(WEATHER_FACTORS[i], 2) << "\n";
+    }
+
+    printLine('-');
+    cout << " City profiles already include real weather in their sun-hour data.\n";
+    cout << " These factors are for manual weather mode, which will be added later.\n";
+
+    waitForEnter();
 }
 
 void runSaveReport() {
@@ -682,7 +936,7 @@ int main(int argc, char* argv[]) {
          << NUM_WEATHER << " weather presets, "
          << MAX_CONFIGS << " configuration slots.\n";
     cout << " Calculation engine ready. Verify with: ./run.sh --test\n";
-    cout << " Quick estimate and comparison are active. Other screens are placeholders.\n";
+    cout << " Menu options 1-5 are active. Reports, help, and demo are placeholders.\n";
 
     int choice = -1;
 
@@ -698,13 +952,13 @@ int main(int argc, char* argv[]) {
                 runComparison(analysis);
                 break;
             case 3:
-                runMonthlySimulation();
+                runMonthlySimulation(analysis);
                 break;
             case 4:
-                runTiltOptimizer();
+                runTiltOptimizer(analysis);
                 break;
             case 5:
-                runWeatherOrientation();
+                runWeatherOrientation(analysis);
                 break;
             case 6:
                 runSaveReport();

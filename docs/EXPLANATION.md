@@ -3,7 +3,7 @@
 > **Who this is for:** every team member, especially anyone who has never written C++ before.
 > **What this is:** a living document. After every step, we add what we built, why we built it,
 > and how it works.
-> **Last updated:** 12 December 2026 — after Step 7.
+> **Last updated:** 12 December 2026 — after Step 8.
 
 **Course:** Fundamentals of Computer Programming  
 **Section:** BSAI-3A · **Submitted to:** Sahar Arshad  
@@ -22,13 +22,14 @@
 7. [Step 5 — calculation engine](#7-step-5--calculation-engine)
 8. [Step 6 — quick estimate screen](#8-step-6--quick-estimate-screen)
 9. [Step 7 — configuration comparison](#9-step-7--configuration-comparison)
-10. [C++ words you will hear](#10-c-words-you-will-hear)
-11. [The mathematics — how we estimate solar energy](#11-the-mathematics--how-we-estimate-solar-energy)
-12. [How we check that the program is correct](#12-how-we-check-that-the-program-is-correct)
-13. [Progress log](#13-progress-log)
-14. [Questions friends and teachers may ask](#14-questions-friends-and-teachers-may-ask)
-15. [The one-minute team explanation](#15-the-one-minute-team-explanation)
-16. [What comes next](#16-what-comes-next)
+10. [Step 8 — monthly, tilt, and orientation analysis](#10-step-8--monthly-tilt-and-orientation-analysis)
+11. [C++ words you will hear](#11-c-words-you-will-hear)
+12. [The mathematics — how we estimate solar energy](#12-the-mathematics--how-we-estimate-solar-energy)
+13. [How we check that the program is correct](#13-how-we-check-that-the-program-is-correct)
+14. [Progress log](#14-progress-log)
+15. [Questions friends and teachers may ask](#15-questions-friends-and-teachers-may-ask)
+16. [The one-minute team explanation](#16-the-one-minute-team-explanation)
+17. [What comes next](#17-what-comes-next)
 
 ---
 
@@ -62,10 +63,10 @@ There are two planned interfaces:
 2. **Web application** — the same formulas in a visual browser interface, built after the console
    version is complete.
 
-**Current status:** the calculation engine, **Quick Estimate**, and **Configuration Comparison**
-screens are fully working. The program can rank up to ten setups for one city and highlight the
-highest yearly output. The remaining menu screens are placeholders for Steps 8–9. The quick
-formula reference is in [`docs/FORMULAS.md`](FORMULAS.md).
+**Current status:** the calculation engine and menu options **1–5** are fully working. The program
+can estimate one setup, rank up to ten setups, simulate all twelve months, optimize the tilt angle,
+and compare all eight orientations. Menu options 6–9 are still placeholders for reports, help, and
+demo mode. The quick formula reference is in [`docs/FORMULAS.md`](FORMULAS.md).
 
 ---
 
@@ -1697,7 +1698,232 @@ Checks:
 
 ---
 
-## 10. C++ words you will hear
+## 10. Step 8 — monthly, tilt, and orientation analysis
+
+**Date:** Saturday, 12 December 2026  
+**Goal:** turn the stored analysis into three deeper reports.
+
+### 10.1 Sharing the latest analysis
+
+All three screens use the result saved by Quick Estimate or Comparison. A helper checks that
+something exists:
+
+```cpp
+bool requireAnalysis(const Analysis& analysis) {
+    if (analysis.valid && analysis.count > 0) {
+        return true;
+    }
+    printLine();
+    cout << " NO ANALYSIS AVAILABLE\n";
+    cout << " Run Quick Estimate (menu 1) or Compare Configurations (menu 2) first.\n";
+    waitForEnter();
+    return false;
+}
+```
+
+If no analysis exists, the screen explains what to do instead of crashing or printing zeroes.
+
+When an analysis exists, `printAnalysisHeader` shows the city, configuration, system size, tilt,
+and direction at the top of every report.
+
+### 10.2 The 12-month simulation
+
+The monthly table uses the values already stored in `Result`:
+
+```cpp
+result.monthlyKWh[month]
+```
+
+Each row shows:
+
+- month name,
+- that month's sun hours,
+- number of days,
+- monthly kWh,
+- a bar scaled to the strongest month.
+
+Example for Islamabad, 5.5 kW, 34°, South:
+
+```text
+Month        Sun h  Days   Monthly kWh   Bar
+------------------------------------------------------------------------------
+January       3.01    31         436.2   ##############
+February      3.59    28         469.9   ###############
+March         4.94    31         715.9   ########################
+April         6.05    30         848.5   ############################
+May           6.08    31         881.1   ##############################
+June          6.15    30         862.5   #############################
+July          5.23    31         757.9   #########################
+August        5.26    31         762.3   #########################
+September     5.10    30         715.3   ########################
+October       4.28    31         620.3   #####################
+November      3.45    30         483.9   ################
+December      2.57    31         372.5   ############
+------------------------------------------------------------------------------
+ Annual total  : 7926.30 kWh
+ Average day   : 21.72 kWh/day
+ Best month    : May (881.1 kWh)
+ Weakest month : December (372.5 kWh)
+```
+
+Best and worst months are found with simple loops:
+
+```cpp
+int best = 0;
+for (int month = 1; month < NUM_MONTHS; ++month) {
+    if (result.monthlyKWh[month] > result.monthlyKWh[best]) {
+        best = month;
+    }
+}
+```
+
+The table proves why we do not multiply one daily value by 365. Winter and summer are very
+different.
+
+### 10.3 The tilt-angle optimizer
+
+The tilt optimizer keeps the panel count, wattage, and direction, then tries different tilt angles:
+
+```cpp
+for (int angle = 0; angle <= 90; ++angle) {
+    PanelConfig test = baseConfig;
+    test.tilt = angle;
+    double annual = calculateAnnual(test, city);
+    // keep the largest annual value
+}
+```
+
+The search uses **1-degree steps** for accuracy. The printed table shows every **5 degrees** so it
+fits on one screen.
+
+Example output:
+
+```text
+Tilt        Annual kWh   Bar
+------------------------------------------------------------------------------
+0 deg           6595.6   ############################
+5 deg           6953.7   #############################
+...
+30 deg          7910.0   #################################
+35 deg          7924.3   #################################
+...
+90 deg          4396.1   ##################
+------------------------------------------------------------------------------
+ Best fixed tilt : 34 deg (7926.30 kWh/year)
+ Current tilt    : 34.0 deg (7926.30 kWh/year)
+ Gain if changed : 0.00 %
+```
+
+Why is the best 34° when the printed table jumps from 30° to 35°? Because 34° **is** the nearest
+whole degree to the latitude of 33.68°, and the 1-degree search found it. The 5-degree table maps
+the trend but does not print every angle.
+
+Seasonal advice:
+
+```cpp
+summerTilt = |latitude| - 15;
+winterTilt = |latitude| + 15;
+yearRound  = |latitude|;
+```
+
+For Islamabad:
+
+```text
+ Summer (Apr-Sep) : 19 deg
+ Year-round       : 34 deg
+ Winter (Oct-Mar) : 49 deg
+```
+
+### 10.4 Orientation comparison
+
+The orientation screen keeps the chosen tilt and tries all eight directions:
+
+```cpp
+for (int i = 0; i < NUM_ORIENTATIONS; ++i) {
+    PanelConfig test = baseConfig;
+    test.orientationIndex = i;
+    annualByOrientation[i] = calculateAnnual(test, city);
+}
+```
+
+Example:
+
+```text
+Direction     Factor    Annual kWh   Bar
+------------------------------------------------------------------------------
+South           1.00        7926.3   ##################################  <-- best
+Southeast       0.95        7530.0   ################################
+Southwest       0.95        7530.0   ################################
+East            0.80        6341.0   ###########################
+West            0.80        6341.0   ###########################
+Northeast       0.60        4755.8   ####################
+Northwest       0.60        4755.8   ####################
+North           0.45        3566.8   ###############
+------------------------------------------------------------------------------
+ Best direction : South (7926.30 kWh/year)
+```
+
+This confirms the rule of thumb: in Pakistan, south is best.
+
+### 10.5 Weather factor reference
+
+The same screen lists the weather presets:
+
+```text
+ Clear / Sunny     1.00
+ Partly Cloudy     0.80
+ Cloudy            0.55
+ Rainy             0.25
+ Hazy / Smoggy     0.60
+```
+
+These factors are **not applied to city profiles**. The city sun-hour values already come from real
+radiation data that includes clouds and haze. Applying a factor again would double count the loss.
+
+The table is a reference for future manual weather mode, where the user supplies clear-sky hours
+and then chooses a weather condition.
+
+### 10.6 Test results
+
+**Monthly simulation:**
+
+- Annual total: **7,926.30 kWh**
+- Average day: **21.72 kWh/day**
+- Best month: **May — 881.1 kWh**
+- Weakest month: **December — 372.5 kWh**
+
+**Tilt optimizer:**
+
+- Best fixed tilt: **34°**
+- Annual at best tilt: **7,926.30 kWh**
+- Flat 0°: **6,595.6 kWh** (same as the flat parity test)
+- Summer / year-round / winter: **19° / 34° / 49°**
+
+**Orientation:**
+
+- South: **7,926.3 kWh** (best)
+- East/West: **6,341.0 kWh**
+- North: **3,566.8 kWh**
+
+**Other checks:**
+
+- Choosing menu 3 before any calculation showed “NO ANALYSIS AVAILABLE”.
+- All three screens used the same saved analysis.
+- Build completed with **zero warnings**.
+
+### 10.7 What we learned
+
+- How to reuse one stored result across several reports.
+- How to build a monthly table from stored arrays.
+- How to find best and worst values with loops.
+- How to optimize a parameter by trying a range of values.
+- Why a 1-degree search and a 5-degree display serve different purposes.
+- How to compare all compass directions with the same formula.
+- Why weather must not be applied twice.
+
+---
+
+## 11. C++ words you will hear
 
 | Word | Simple meaning |
 |---|---|
@@ -1738,12 +1964,12 @@ These will appear in the next steps.
 
 ---
 
-## 11. The mathematics — how we estimate solar energy
+## 12. The mathematics — how we estimate solar energy
 
 This section explains where each formula comes from. Read it slowly; every symbol is defined.
 A shorter quick-reference version is available in [`FORMULAS.md`](FORMULAS.md).
 
-### 11.1 Units first
+### 12.1 Units first
 
 Solar calculations mix several units. Confusing them is the most common mistake.
 
@@ -1766,7 +1992,7 @@ energy (kWh) = power (kW) × time (hours)
 
 That is why the daily formula multiplies **kW** by **hours**.
 
-### 11.2 System size
+### 12.2 System size
 
 First we convert the panel setup into kilowatts:
 
@@ -1788,7 +2014,7 @@ This is the **rated** size. It is the maximum under Standard Test Conditions: 1,
 sunlight and 25 °C panel temperature. Real conditions are usually different, which is why we apply
 correction factors.
 
-### 11.3 Peak sun hours
+### 12.3 Peak sun hours
 
 The sun does not shine at a constant 1,000 W/m² all day. It rises, strengthens, and sets. To make
 the math simple, we convert the whole day's sunlight into **equivalent full-sun hours**:
@@ -1827,7 +2053,7 @@ For Islamabad, the average is about 16.7 MJ/m²/day:
 
 This is why the city profile for Islamabad says **4.64 h/day**.
 
-### 11.4 Tilt factor — and how we made the formula
+### 12.4 Tilt factor — and how we made the formula
 
 A panel produces the most when sunlight hits it as directly as possible.
 
@@ -1894,7 +2120,7 @@ is lower, so a steeper panel is better.
 the year, the time of day, and the sun's east-to-west path. Our model is good for comparing
 configurations, not for a professional site survey.
 
-### 11.5 Orientation factor
+### 12.5 Orientation factor
 
 The compass direction also matters. In Pakistan, south-facing panels receive the most annual
 sunlight because the sun spends most of its time in the southern part of the sky.
@@ -1915,7 +2141,7 @@ We use these rule-of-thumb factors:
 These numbers are **engineering approximations**, not exact physics. They can be adjusted if we
 find better local data. Their purpose is to rank configurations sensibly.
 
-### 11.6 Weather factor
+### 12.6 Weather factor
 
 Weather affects output: clouds block sunlight, rain reduces it further, and haze or smog scatters
 light.
@@ -1943,7 +2169,7 @@ city profile mode   → weather is already inside the sun-hour data → do not a
 manual mode         → user gives clear-sky hours → apply the weather factor
 ```
 
-### 11.7 Performance ratio (system derate)
+### 12.7 Performance ratio (system derate)
 
 No real solar system delivers 100% of its rated power. Energy is lost in several places:
 
@@ -1979,7 +2205,7 @@ PR = 0.85
 That means we expect the system to deliver **85%** of its ideal output. The user can change this
 later through inverter and loss inputs.
 
-### 11.8 The daily energy formula
+### 12.8 The daily energy formula
 
 Now we combine everything:
 
@@ -2017,7 +2243,7 @@ daily kWh = 5.5 × 4.64 × 1.00 × 1.00 × 0.85
 
 So this system should produce about **21.7 kWh per day** on an average day.
 
-### 11.9 Monthly and yearly energy
+### 12.9 Monthly and yearly energy
 
 A year is not 365 identical days. Each month has different sun hours and a different number of
 days. So we calculate each month separately:
@@ -2070,7 +2296,7 @@ This is close to the 21.69 estimate from the annual average sun hours. The small
 because months have different lengths and different sunlight. Using the monthly table is more
 accurate.
 
-### 11.10 Performance ratio check
+### 12.10 Performance ratio check
 
 The performance ratio tells us what fraction of the ideal output we actually got:
 
@@ -2089,7 +2315,7 @@ ratio = 21.69 / 25.52 = 0.85 = 85%
 This matches our chosen PR, which is a good sanity check. If the number came out above 100%, we
 would know there is a bug (or double counting).
 
-### 11.11 Comparing configurations
+### 12.11 Comparing configurations
 
 To find the best setup, we do the same calculation for each configuration and compare the annual
 results.
@@ -2123,7 +2349,7 @@ What this table teaches:
 - The “best” configuration is the one with the highest annual kWh, not necessarily the cheapest.
   Cost and payback can be added as extra comparison columns.
 
-### 11.12 Money and environmental formulas (planned optional features)
+### 12.12 Money and environmental formulas (planned optional features)
 
 These are not part of the first working version, but they are useful for the final demo.
 
@@ -2217,7 +2443,7 @@ inverter kW = peak load in watts × 1.25 / 1,000
 
 The **1.25** is a safety margin for surge currents when appliances start.
 
-### 11.13 What the model ignores
+### 12.13 What the model ignores
 
 We must be honest about limitations:
 
@@ -2234,7 +2460,7 @@ The tool is for **learning and comparing options**, not for signing a installati
 
 ---
 
-## 12. How we check that the program is correct
+## 13. How we check that the program is correct
 
 We do not trust a program just because it runs. We compare it with hand calculations.
 
@@ -2291,7 +2517,7 @@ problem.
 
 ---
 
-## 13. Progress log
+## 14. Progress log
 
 ### Done
 
@@ -2341,9 +2567,16 @@ problem.
   - Added a ranked table, relative bar chart, and best-setup line.
   - Verified ranking with five Islamabad configurations.
 
+- [x] **Step 8 — Monthly, tilt, and orientation analysis**
+  - Added a shared “no analysis available” check.
+  - Added the 12-month table with bars and best/worst months.
+  - Added the tilt optimizer with a 1-degree search and seasonal advice.
+  - Added the eight-direction orientation comparison.
+  - Added the weather factor reference with a no-double-counting note.
+  - Verified all results against the parity values.
+
 ### Next
 
-- [ ] **Step 8 — Monthly simulation and tilt optimizer**
 - [ ] **Step 9 — Reports, help, and demo mode**
 - [ ] **Step 10 — Testing and 25% submission package**
 - [ ] **Phase 4 — Web application**
@@ -2353,7 +2586,7 @@ This log gets updated after every working session. If a step is not checked, it 
 
 ---
 
-## 14. Questions friends and teachers may ask
+## 15. Questions friends and teachers may ask
 
 ### “Why C++? Why not Python?”
 
@@ -2417,7 +2650,7 @@ You do not need to memorise every line of code, but you should understand why ea
 
 ---
 
-## 15. The one-minute team explanation
+## 16. The one-minute team explanation
 
 If someone asks what our project does, say this:
 
@@ -2432,17 +2665,18 @@ That is the project in under a minute.
 
 ---
 
-## 16. What comes next
+## 17. What comes next
 
-**Step 7 is complete.** We now have:
+**Step 8 is complete.** We now have:
 
 - A working **Quick Estimate** screen.
 - A working **Configuration Comparison** screen for 2–10 setups.
-- Ranked results, a relative bar chart, and the best configuration highlighted.
-- The latest comparison stored in the `Analysis` array for reuse.
+- A full **12-month simulation** with best and worst months.
+- A **tilt optimizer** with seasonal advice.
+- An **orientation comparison** with a weather factor reference.
 
-**Step 8** adds the 12-month simulation and the tilt-angle optimizer. These reuse the city and
-configuration stored by the comparison screen.
+**Step 9** adds the final console features: saving a report file, importing weather data, a full
+formulas/help screen, and a one-key demo mode for the viva.
 
 Every time we finish a step, this guide gets a new entry in the progress log, and the relevant
 section is expanded with the code we actually wrote.

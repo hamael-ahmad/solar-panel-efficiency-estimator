@@ -16,13 +16,13 @@ reference, see [`docs/FORMULAS.md`](docs/FORMULAS.md).
 
 ## Status
 
-**Steps 1–7 complete — Quick Estimate and Configuration Comparison are working.**
+**Steps 1–8 complete — menu options 1–5 are working.**
 
 The program loads **8 city profiles, 8 orientations, and 5 weather presets**, and the
-calculation engine is verified with `./run.sh --test`. Menu option **1 — Quick Estimate**
-calculates one setup. Menu option **2 — Compare Configurations** calculates up to ten
-setups, ranks them by yearly output, and highlights the best. The remaining menu options
-are placeholders for Steps 8–9.
+calculation engine is verified with `./run.sh --test`. It can calculate one setup,
+compare up to ten setups, simulate all twelve months, optimize the tilt angle, and
+compare all eight panel directions. Menu options 6–9 are placeholders for reports, help,
+and demo mode.
 
 ---
 
@@ -63,7 +63,7 @@ Monthly peak sun hours come from the Open-Meteo Historical Weather API (2025).
 | 9 | Demo mode for the viva |
 | 0 | Exit |
 
-Menu options **1–2** are fully working. Options 3–9 are placeholders until their step is
+Menu options **1–5** are fully working. Options 6–9 are placeholders until their step is
 implemented.
 
 ---
