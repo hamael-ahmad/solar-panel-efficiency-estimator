@@ -245,7 +245,7 @@ inverter kW = peak load [W] × 1.25 / 1000
 
 ---
 
-## 7. Reference data — five Pakistani cities
+## 7. Reference data — eight Pakistani cities
 
 ### 7.1 Latitude and annual average
 
@@ -256,17 +256,25 @@ inverter kW = peak load [W] × 1.25 / 1000
 | Islamabad | 33.6844 | 4.64 |
 | Quetta | 30.1798 | 6.04 |
 | Peshawar | 34.0151 | 4.56 |
+| Bagh (AJK) | 33.9811 | 4.65 |
+| Multan | 30.1968 | 4.93 |
+| Faisalabad | 31.4155 | 4.73 |
 
 ### 7.2 Monthly peak sun hours (h/day)
 
 ```text
-City        Jan   Feb   Mar   Apr   May   Jun   Jul   Aug   Sep   Oct   Nov   Dec
-Karachi     4.51  5.04  6.36  7.10  6.99  5.96  5.06  4.83  4.65  5.35  4.70  4.04
-Lahore      3.13  3.92  5.39  6.30  5.81  5.59  4.96  4.66  4.99  4.29  3.48  2.77
-Islamabad   3.01  3.59  4.94  6.05  6.08  6.15  5.23  5.26  5.10  4.28  3.45  2.57
-Quetta      3.93  4.25  6.11  7.42  7.98  7.97  7.18  7.19  6.54  5.71  4.65  3.51
-Peshawar    2.84  3.50  4.85  6.09  6.10  6.12  5.10  5.20  5.02  4.14  3.35  2.41
+City         Jan   Feb   Mar   Apr   May   Jun   Jul   Aug   Sep   Oct   Nov   Dec
+Karachi      4.51  5.04  6.36  7.10  6.99  5.96  5.06  4.83  4.65  5.35  4.70  4.04
+Lahore       3.13  3.92  5.39  6.30  5.81  5.59  4.96  4.66  4.99  4.29  3.48  2.77
+Islamabad    3.01  3.59  4.94  6.05  6.08  6.15  5.23  5.26  5.10  4.28  3.45  2.57
+Quetta       3.93  4.25  6.11  7.42  7.98  7.97  7.18  7.19  6.54  5.71  4.65  3.51
+Peshawar     2.84  3.50  4.85  6.09  6.10  6.12  5.10  5.20  5.02  4.14  3.35  2.41
+Bagh (AJK)   2.99  3.65  4.88  5.97  5.84  6.17  5.12  5.12  5.17  4.47  3.68  2.66
+Multan       3.48  4.02  5.53  6.59  6.34  5.85  5.50  5.45  5.12  4.52  3.71  3.02
+Faisalabad   3.20  3.97  5.34  6.36  6.08  5.78  5.22  4.99  5.02  4.37  3.56  2.85
 ```
+
+Bagh is in Azad Jammu & Kashmir (AJK).
 
 Source: **Open-Meteo Historical Weather API (2025)**.  
 Daily `shortwave_radiation_sum` in MJ/m²/day was divided by 3.6 to obtain peak sun hours.  

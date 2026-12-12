@@ -1298,7 +1298,7 @@ problem.
 
 - [x] **Step 3 — Formula reference sheet**
   - Added `docs/FORMULAS.md`.
-  - Included units, defaults, core formulas, city data, worked example, and parity test vectors.
+  - Included units, defaults, core formulas, city data for all eight cities, worked example, and parity test vectors.
   - Cross-checked all numbers against the hand calculations in this guide.
 
 ### Next
@@ -1308,7 +1308,7 @@ problem.
   - Input helpers and the real menu loop.
 
 - [ ] **Step 5 — Weather data and calculation engine**
-  - City monthly sun hours.
+  - City monthly sun hours for all eight cities.
   - Tilt, orientation, performance ratio, daily/monthly/annual formulas.
 
 - [ ] **Step 6 — Quick estimate screen**

@@ -37,6 +37,14 @@ The project has two planned parts:
 1. **C++ console application** — the calculation engine and menu-driven interface.
 2. **Web application** — an interactive visual version that uses the same formulas.
 
+### Built-in city profiles
+
+The console and web versions will offer eight Pakistani cities:
+
+**Karachi, Lahore, Islamabad, Quetta, Peshawar, Bagh (AJK), Multan, and Faisalabad.**
+
+Monthly peak sun hours come from the Open-Meteo Historical Weather API (2025).
+
 ---
 
 ## Planned console features
