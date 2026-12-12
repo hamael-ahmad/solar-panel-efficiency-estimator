@@ -16,13 +16,13 @@ reference, see [`docs/FORMULAS.md`](docs/FORMULAS.md).
 
 ## Status
 
-**Steps 1–9 complete — the console application is feature-complete (v1.0).**
+**Steps 1–10 complete — console v1.0 is tested and packaged for the 25% checkpoint.**
 
 The program loads **8 city profiles, 8 orientations, and 5 weather presets**, and the
 calculation engine is verified with `./run.sh --test`. It can calculate one setup,
 compare up to ten setups, simulate all twelve months, optimize the tilt angle, compare
 all eight panel directions, save a report, import/export weather data, show the full
-help screen, and run a one-key viva demo.
+help screen, and run a one-key viva demo. `TESTING.md` records the full test results.
 
 ---
 
@@ -77,10 +77,14 @@ FoCP-Solar-Panel-Efficiency-Estimator/
 ├── run.sh                   Run with one command
 ├── weather_monthly.csv      Example weather data (import/export format)
 ├── README.md
+├── TESTING.md               Full test report with actual results
+├── sample_run.txt           Complete scripted demo session
 ├── docs/
 │   ├── EXPLANATION.md       Beginner-friendly guide to every step and formula
 │   ├── FORMULAS.md          Concise formula quick-reference card
-│   └── screenshots/
+│   ├── DEMO_SCRIPT.md       3-minute viva demonstration script
+│   ├── SUBMISSION_25.md     25% checkpoint package notes
+│   └── screenshots/         Six terminal screenshots
 ├── web/                     Added in Phase 4
 └── .gitignore
 ```
@@ -145,6 +149,17 @@ returns exit code `0` only when all three pass.
 
 ---
 
+## 25% checkpoint
+
+The console application is the 25% deliverable. The package notes, checklist, and file
+inventory are in [`docs/SUBMISSION_25.md`](docs/SUBMISSION_25.md). It includes the source,
+build scripts, tests, explanation guide, formula sheet, demo script, screenshots, sample
+run, and weather CSV.
+
+**Prepared ZIP:** `FoCP-Solar-Panel-Efficiency-Estimator_25percent_20261215.zip`
+
+---
+
 ## Calculation model
 
 ```text
@@ -163,9 +178,9 @@ annual kWh     = Σ monthly kWh
 
 ---
 
-## Data source (planned)
+## Data source
 
-City sunlight profiles will be derived from the **Open-Meteo Historical Weather API**.
+City sunlight profiles are derived from the **Open-Meteo Historical Weather API (2025)**.
 Weather data by [Open-Meteo](https://open-meteo.com/), licensed under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 

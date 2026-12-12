@@ -3,7 +3,7 @@
 > **Who this is for:** every team member, especially anyone who has never written C++ before.
 > **What this is:** a living document. After every step, we add what we built, why we built it,
 > and how it works.
-> **Last updated:** 12 December 2026 — after Step 9.
+> **Last updated:** 12 December 2026 — after Step 10.
 
 **Course:** Fundamentals of Computer Programming  
 **Section:** BSAI-3A · **Submitted to:** Sahar Arshad  
@@ -64,10 +64,10 @@ There are two planned interfaces:
 2. **Web application** — the same formulas in a visual browser interface, built after the console
    version is complete.
 
-**Current status:** the console application is **feature-complete (v1.0)**. All nine menu options
-work: quick estimate, comparison, monthly simulation, tilt optimizer, orientation analysis, report
-saving, weather CSV import/export, help, and demo mode. The next milestone is final testing, the
-25% submission package, and then the web application. The quick formula reference is in
+**Current status:** the console application is **feature-complete, fully tested, and packaged
+(v1.0)** for the 25% checkpoint. All nine menu options work, the automated engine test passes
+3 of 3, the test report contains 19 passing checks, and six terminal screenshots are included.
+The next milestone is the web application. The quick formula reference is in
 [`docs/FORMULAS.md`](FORMULAS.md).
 
 ---
@@ -2814,9 +2814,15 @@ problem.
   - Added the one-key five-configuration demo mode.
   - Verified report contents, CSV round-trip, help, and demo.
 
+- [x] **Step 10 — Testing and 25% submission package**
+  - Added `TESTING.md` with 19 passing checks and actual output.
+  - Captured the complete scripted session as `sample_run.txt`.
+  - Created six terminal screenshots with real program output.
+  - Added the 3-minute viva script and 25% package notes.
+  - Verified the final build and packaged the ZIP.
+
 ### Next
 
-- [ ] **Step 10 — Testing and 25% submission package**
 - [ ] **Phase 4 — Web application**
 - [ ] **Phase 5 — Final submission**
 
@@ -2905,17 +2911,17 @@ That is the project in under a minute.
 
 ## 18. What comes next
 
-**Step 9 is complete.** The console application is now feature-complete at **v1.0**:
+**Step 10 is complete.** The console application is tested and packaged at **v1.0**:
 
-- Quick Estimate, Comparison, Monthly, Tilt, and Orientation screens.
-- Timestamped report files.
-- Weather CSV import/export with an optional ninth city.
-- Full formulas/help screen.
-- One-key demo mode for the viva.
+- All nine menu features working.
+- Engine self-test passing 3 of 3.
+- Test report with 19 passing checks.
+- Six real terminal screenshots and a complete sample run.
+- 3-minute viva script and 25% package notes.
+- ZIP package prepared for the 15 December checkpoint.
 
-**Step 10** is the final quality pass: full testing, screenshots, README/testing updates, and the
-**25% submission package** for Tuesday 15 December. The web application follows after the console
-submission.
+**Phase 4 — Web application** is next. It will use the same formulas, the same test values, and the
+same `weather_monthly.csv` format as the console.
 
 Every time we finish a step, this guide gets a new entry in the progress log, and the relevant
 section is expanded with the code we actually wrote.

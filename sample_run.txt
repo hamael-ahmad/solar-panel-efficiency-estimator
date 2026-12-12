@@ -1,0 +1,251 @@
+==============================================================================
+                       SOLAR PANEL EFFICIENCY ESTIMATOR
+                            v1.0 - Console Release
+==============================================================================
+ Course   : Fundamentals of Computer Programming
+ Section  : BSAI-3A
+ Team     : Hamail Ahmad (585160), Manahil Fatima (593296), Zaib Fatima (612199)
+==============================================================================
+
+ Data loaded: 8 cities, 8 orientations, 5 weather presets, 10 configuration slots.
+ Calculation engine ready. Verify with: ./run.sh --test
+ All console features are active. Try demo mode from menu 9.
+------------------------------------------------------------------------------
+ MAIN MENU
+------------------------------------------------------------------------------
+  1. Quick estimate
+  2. Compare configurations
+  3. 12-month simulation
+  4. Tilt-angle optimizer
+  5. Weather & orientation
+  6. Save report
+  7. Import / export weather data
+  8. Formulas & help
+  9. Demo mode
+  0. Exit
+------------------------------------------------------------------------------
+ Enter choice: ==============================================================================
+ DEMO MODE - ISLAMABAD
+==============================================================================
+ Running five preset configurations for the viva...
+
+------------------------------------------------------------------------------
+Rank Configuration           kW   Tilt  Direction      Daily     Yearly    Perf
+------------------------------------------------------------------------------
+1    Large 700W x 6        4.20   34.0  South          16.56    6052.81   85.0%
+2    Standard 550W x 4     2.20   34.0  South           8.68    3170.52   85.0%
+3    Flat 550W x 4         2.20    0.0  South           7.22    2638.24   70.7%
+4    East 550W x 4         2.20   34.0  East            6.94    2536.41   68.0%
+5    Budget 550W x 2       1.10   34.0  South           4.34    1585.26   85.0%
+------------------------------------------------------------------------------
+
+------------------------------------------------------------------------------
+ ANNUAL OUTPUT CHART
+------------------------------------------------------------------------------
+ Large 700W x 6     | #################################### 6053 kWh
+ Standard 550W x 4  | ################## 3171 kWh
+ Flat 550W x 4      | ############### 2638 kWh
+ East 550W x 4      | ############### 2536 kWh
+ Budget 550W x 2    | ######### 1585 kWh
+------------------------------------------------------------------------------
+
+ Best configuration : Large 700W x 6
+ Best month         : May (672.9 kWh)
+ Weakest month      : December (284.4 kWh)
+ The demo result is saved. Menus 3, 4, and 5 can now analyse it.
+
+ Press Enter to return to the menu...
+------------------------------------------------------------------------------
+ MAIN MENU
+------------------------------------------------------------------------------
+  1. Quick estimate
+  2. Compare configurations
+  3. 12-month simulation
+  4. Tilt-angle optimizer
+  5. Weather & orientation
+  6. Save report
+  7. Import / export weather data
+  8. Formulas & help
+  9. Demo mode
+  0. Exit
+------------------------------------------------------------------------------
+ Enter choice: ==============================================================================
+ 12-MONTH SIMULATION - Islamabad
+==============================================================================
+ City          : Islamabad
+ Configuration : Large 700W x 6
+ System size   : 4.20 kW
+ Tilt          : 34.0 degrees
+ Orientation   : South
+------------------------------------------------------------------------------
+Month        Sun h  Days   Monthly kWh   Bar
+------------------------------------------------------------------------------
+January       3.01    31         333.1   ##############
+February      3.59    28         358.9   ###############
+March         4.94    31         546.7   ########################
+April         6.05    30         647.9   ############################
+May           6.08    31         672.9   ##############################
+June          6.15    30         658.7   #############################
+July          5.23    31         578.8   #########################
+August        5.26    31         582.1   #########################
+September     5.10    30         546.2   ########################
+October       4.28    31         473.7   #####################
+November      3.45    30         369.5   ################
+December      2.57    31         284.4   ############
+------------------------------------------------------------------------------
+ Annual total  : 6052.81 kWh
+ Average day   : 16.58 kWh/day
+ Best month    : May (672.9 kWh)
+ Weakest month : December (284.4 kWh)
+==============================================================================
+ Monthly values use each month's own sun hours and day count.
+
+ Press Enter to return to the menu...
+------------------------------------------------------------------------------
+ MAIN MENU
+------------------------------------------------------------------------------
+  1. Quick estimate
+  2. Compare configurations
+  3. 12-month simulation
+  4. Tilt-angle optimizer
+  5. Weather & orientation
+  6. Save report
+  7. Import / export weather data
+  8. Formulas & help
+  9. Demo mode
+  0. Exit
+------------------------------------------------------------------------------
+ Enter choice: ==============================================================================
+ TILT-ANGLE OPTIMIZER - Islamabad
+==============================================================================
+ City          : Islamabad
+ Configuration : Large 700W x 6
+ System size   : 4.20 kW
+ Tilt          : 34.0 degrees
+ Orientation   : South
+ Latitude      : 33.68 degrees
+------------------------------------------------------------------------------
+Tilt        Annual kWh   Bar
+------------------------------------------------------------------------------
+0 deg           5036.6   ############################
+5 deg           5310.1   #############################
+10 deg          5543.1   ###############################
+15 deg          5733.9   ################################
+20 deg          5881.1   #################################
+25 deg          5983.5   #################################
+30 deg          6040.4   #################################
+35 deg          6051.3   #################################
+40 deg          6016.2   #################################
+45 deg          5935.2   #################################
+50 deg          5809.1   ################################
+55 deg          5638.8   ###############################
+60 deg          5425.6   ##############################
+65 deg          5171.1   #############################
+70 deg          4877.2   ###########################
+75 deg          4546.2   #########################
+80 deg          4180.7   #######################
+85 deg          3783.2   #####################
+90 deg          3357.0   ##################
+------------------------------------------------------------------------------
+ Best fixed tilt : 34 deg (6052.81 kWh/year)
+ Current tilt    : 34.0 deg (6052.81 kWh/year)
+ Gain if changed : 0.00 %
+
+ Seasonal rule of thumb:
+   Summer (Apr-Sep) : 19 deg
+   Year-round       : 34 deg
+   Winter (Oct-Mar) : 49 deg
+ A fixed panel is usually set near the year-round value.
+ The search used 1-degree steps; the table shows every 5 degrees.
+
+ Press Enter to return to the menu...
+------------------------------------------------------------------------------
+ MAIN MENU
+------------------------------------------------------------------------------
+  1. Quick estimate
+  2. Compare configurations
+  3. 12-month simulation
+  4. Tilt-angle optimizer
+  5. Weather & orientation
+  6. Save report
+  7. Import / export weather data
+  8. Formulas & help
+  9. Demo mode
+  0. Exit
+------------------------------------------------------------------------------
+ Enter choice: ==============================================================================
+ WEATHER & ORIENTATION - Islamabad
+==============================================================================
+ City          : Islamabad
+ Configuration : Large 700W x 6
+ System size   : 4.20 kW
+ Tilt          : 34.0 degrees
+ Orientation   : South
+------------------------------------------------------------------------------
+ PANEL ORIENTATION COMPARISON
+------------------------------------------------------------------------------
+Direction     Factor    Annual kWh   Bar
+------------------------------------------------------------------------------
+South           1.00        6052.8   ##################################  <-- best
+Southeast       0.95        5750.2   ################################
+Southwest       0.95        5750.2   ################################
+East            0.80        4842.2   ###########################
+West            0.80        4842.2   ###########################
+Northeast       0.60        3631.7   ####################
+Northwest       0.60        3631.7   ####################
+North           0.45        2723.8   ###############
+------------------------------------------------------------------------------
+ Best direction : South (6052.81 kWh/year)
+
+ WEATHER FACTOR REFERENCE
+------------------------------------------------------------------------------
+ Clear / Sunny     1.00
+ Partly Cloudy     0.80
+ Cloudy            0.55
+ Rainy             0.25
+ Hazy / Smoggy     0.60
+------------------------------------------------------------------------------
+ City profiles already include real weather in their sun-hour data.
+ These factors are for manual weather mode, which will be added later.
+
+ Press Enter to return to the menu...
+------------------------------------------------------------------------------
+ MAIN MENU
+------------------------------------------------------------------------------
+  1. Quick estimate
+  2. Compare configurations
+  3. 12-month simulation
+  4. Tilt-angle optimizer
+  5. Weather & orientation
+  6. Save report
+  7. Import / export weather data
+  8. Formulas & help
+  9. Demo mode
+  0. Exit
+------------------------------------------------------------------------------
+ Enter choice: ==============================================================================
+ REPORT SAVED
+==============================================================================
+ File : solar_report_20261212_224642.txt
+ Location : Islamabad
+ Configuration : Large 700W x 6
+ Yearly output : 6052.81 kWh
+ The report also contains the full comparison table.
+
+ Press Enter to return to the menu...
+------------------------------------------------------------------------------
+ MAIN MENU
+------------------------------------------------------------------------------
+  1. Quick estimate
+  2. Compare configurations
+  3. 12-month simulation
+  4. Tilt-angle optimizer
+  5. Weather & orientation
+  6. Save report
+  7. Import / export weather data
+  8. Formulas & help
+  9. Demo mode
+  0. Exit
+------------------------------------------------------------------------------
+ Enter choice: 
+ Goodbye!
