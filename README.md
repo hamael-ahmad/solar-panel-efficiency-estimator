@@ -15,10 +15,11 @@ step, every formula, and every part of the code in beginner-friendly language.
 
 ## Status
 
-**Step 1 complete — project skeleton.**
+**Steps 1–2 complete — the skeleton builds and runs.**
 
 The program currently prints the project banner and a placeholder menu. The solar
-calculations, report writing, and web dashboard will be added step by step.
+calculations, report writing, and web dashboard will be added step by step. Building
+and running are now one-command operations.
 
 ---
 
@@ -58,6 +59,9 @@ The project has two planned parts:
 ```text
 FoCP-Solar-Panel-Efficiency-Estimator/
 ├── solar_estimator.cpp      Console application (single file)
+├── solar_estimator          Compiled binary (ignored by Git)
+├── build.sh                 Compile with one command
+├── run.sh                   Run with one command
 ├── README.md
 ├── docs/
 │   ├── EXPLANATION.md       Beginner-friendly guide to every step and formula
@@ -71,14 +75,31 @@ FoCP-Solar-Panel-Efficiency-Estimator/
 
 ## Build and run
 
-Build and run scripts will be added in **Step 2**.
-
-Expected commands after Step 2:
+From the project folder:
 
 ```bash
 ./build.sh
 ./run.sh
 ```
+
+`build.sh` compiles `solar_estimator.cpp` with:
+
+```text
+-std=c++17 -Wall -Wextra -pedantic
+```
+
+It uses a normal `g++` when one is installed. Inside the Flatpak VS Code sandbox,
+it automatically falls back to the C++ compiler in the Flatpak SDK. `run.sh`
+checks that the binary exists and then launches it.
+
+If the scripts are copied and lose their executable permission:
+
+```bash
+chmod +x build.sh run.sh
+```
+
+On Windows, these Bash scripts are not needed. Create a **Console Application** in
+Code::Blocks or Visual Studio, add `solar_estimator.cpp`, and press **Build & Run**.
 
 ---
 

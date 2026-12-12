@@ -3,7 +3,7 @@
 > **Who this is for:** every team member, especially anyone who has never written C++ before.
 > **What this is:** a living document. After every step, we add what we built, why we built it,
 > and how it works.
-> **Last updated:** 12 December 2026 — after Step 1.
+> **Last updated:** 12 December 2026 — after Step 2.
 
 **Course:** Fundamentals of Computer Programming  
 **Section:** BSAI-3A · **Submitted to:** Sahar Arshad  
@@ -17,13 +17,14 @@
 2. [The big picture](#2-the-big-picture)
 3. [Step 1 — what we did](#3-step-1--what-we-did)
 4. [Step 1 code, explained line by line](#4-step-1-code-explained-line-by-line)
-5. [C++ words you will hear](#5-c-words-you-will-hear)
-6. [The mathematics — how we estimate solar energy](#6-the-mathematics--how-we-estimate-solar-energy)
-7. [How we check that the program is correct](#7-how-we-check-that-the-program-is-correct)
-8. [Progress log](#8-progress-log)
-9. [Questions friends and teachers may ask](#9-questions-friends-and-teachers-may-ask)
-10. [The one-minute team explanation](#10-the-one-minute-team-explanation)
-11. [What comes next](#11-what-comes-next)
+5. [Step 2 — build and run scripts](#5-step-2--build-and-run-scripts)
+6. [C++ words you will hear](#6-c-words-you-will-hear)
+7. [The mathematics — how we estimate solar energy](#7-the-mathematics--how-we-estimate-solar-energy)
+8. [How we check that the program is correct](#8-how-we-check-that-the-program-is-correct)
+9. [Progress log](#9-progress-log)
+10. [Questions friends and teachers may ask](#10-questions-friends-and-teachers-may-ask)
+11. [The one-minute team explanation](#11-the-one-minute-team-explanation)
+12. [What comes next](#12-what-comes-next)
 
 ---
 
@@ -57,8 +58,9 @@ There are two planned interfaces:
 2. **Web application** — the same formulas in a visual browser interface, built after the console
    version is complete.
 
-**Current status:** only the project skeleton exists. It prints a banner and a menu, but it does
-not calculate anything yet. That is intentional: we build the foundation before the features.
+**Current status:** the project skeleton exists and now builds and runs with two simple commands.
+It prints a banner and a menu, but it does not calculate anything yet. That is intentional: we
+build the foundation before the features.
 
 ---
 
@@ -155,7 +157,7 @@ Why this structure?
 - No solar calculations yet.
 - No arrays or structs yet.
 - No file reading or writing yet.
-- No build scripts yet — those are Step 2.
+- No build scripts yet — those were added in Step 2.
 
 Step 1 only proves that the project is set up correctly and that the compiler works.
 
@@ -459,7 +461,230 @@ shows steady progress.
 
 ---
 
-## 5. C++ words you will hear
+## 5. Step 2 — build and run scripts
+
+**Date:** Saturday, 12 December 2026  
+**Goal:** turn the long compile and run commands into two simple scripts.
+
+### 5.1 Why we added these files
+
+Without a build script, every test requires this long command:
+
+```bash
+g++ -std=c++17 -Wall -Wextra -pedantic solar_estimator.cpp -o solar_estimator
+```
+
+It is easy to mistype a flag, forget a file, or compile the wrong version. A script stores the
+command once and runs it the same way every time.
+
+| Script | What it does | Why it exists |
+|---|---|---|
+| `build.sh` | compiles `solar_estimator.cpp` | one correct, repeatable build command |
+| `run.sh` | starts the compiled program | no need to remember the binary path |
+
+These are **Bash scripts**, not C++ files. They do not change the calculator; they only automate
+terminal commands.
+
+> On Windows, you do not need these scripts. Open `solar_estimator.cpp` in Code::Blocks or Visual
+> Studio and press **Build & Run**. The same source file works there.
+
+### 5.2 The folder now
+
+```text
+FoCP-Solar-Panel-Efficiency-Estimator/
+├── .gitignore
+├── README.md
+├── solar_estimator.cpp      the C++ source
+├── solar_estimator           compiled binary (ignored by Git)
+├── build.sh                  compile with one command
+├── run.sh                    run with one command
+├── docs/
+│   ├── EXPLANATION.md
+│   └── screenshots/
+└── web/
+```
+
+### 5.3 `build.sh` explained
+
+#### The first line
+
+```bash
+#!/usr/bin/env bash
+```
+
+This is called a **shebang**. It tells Linux to run the file with Bash. `/usr/bin/env` finds
+`bash` wherever it is installed, which makes the script portable.
+
+#### Fail-fast settings
+
+```bash
+set -euo pipefail
+```
+
+| Option | Meaning |
+|---|---|
+| `-e` | stop immediately if any command fails |
+| `-u` | stop if we use an undefined variable |
+| `-o pipefail` | a pipeline fails if any part of it fails |
+
+This prevents the script from printing “success” after a failed compile.
+
+#### Finding the project folder
+
+```bash
+PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+```
+
+- `BASH_SOURCE[0]` is the path of this script.
+- `dirname` extracts its folder.
+- `cd` moves into that folder.
+- `pwd` prints the absolute path.
+
+The result is stored in `PROJECT_DIR`. This means you can run the script from anywhere:
+
+```bash
+./build.sh
+# or
+/home/zaib/Desktop/UNIVERSITY/FoCP-Solar-Panel-Efficiency-Estimator/build.sh
+```
+
+Both work.
+
+#### The compiler flags
+
+```bash
+FLAGS=(-std=c++17 -Wall -Wextra -pedantic)
+```
+
+This is a Bash **array**. Later, `"${FLAGS[@]}"` expands it into separate arguments. Using an
+array avoids quoting problems.
+
+#### The normal compiler branch
+
+```bash
+if command -v g++ >/dev/null 2>&1; then
+    g++ "${FLAGS[@]}" "$SOURCE_FILE" -o "$OUTPUT_FILE"
+```
+
+- `command -v g++` checks whether `g++` exists.
+- `>/dev/null 2>&1` hides the path output.
+- If found, compile normally.
+
+This is the branch most teammates will use.
+
+#### The Flatpak fallback
+
+```bash
+elif command -v flatpak-spawn >/dev/null 2>&1; then
+```
+
+This laptop runs the editor inside a **Flatpak sandbox**. The sandbox does not include `g++`, but
+the real Fedora system outside it has the Flatpak **SDK**, which includes a C++ compiler.
+
+The script:
+
+1. Uses `flatpak-spawn --host` to run a command on the real Fedora host.
+2. Finds the newest SDK folder.
+3. Uses `bwrap` to create a tiny temporary environment.
+4. Mounts the project at `/work` (writable).
+5. Mounts the SDK at `/usr` (read-only).
+6. Runs `/usr/bin/g++` inside that environment.
+
+The important `bwrap` options:
+
+| Option | Meaning |
+|---|---|
+| `--bind "$PROJECT_DIR" /work` | the project folder is visible and writable |
+| `--chdir /work` | start inside the project |
+| `--ro-bind "$SDK_DIR" /usr` | compiler and libraries are visible, read-only |
+| `--proc /proc` | provides the process filesystem the compiler expects |
+| `--dev /dev` | provides basic device files |
+
+This is advanced environment handling. It does **not** affect the solar code, and a normal Fedora
+machine with `g++` installed will never use it.
+
+#### The final check
+
+```bash
+if [[ ! -x "$OUTPUT_FILE" ]]; then
+    echo "Error: the build finished but $OUTPUT_FILE was not created." >&2
+    exit 1
+fi
+```
+
+`-x` checks that the output exists and is executable. If not, the script fails loudly instead of
+letting you run an old binary by mistake.
+
+### 5.4 `run.sh` explained
+
+```bash
+if [[ ! -x "$BINARY" ]]; then
+    echo "Program not found. Build it first:" >&2
+    echo "  ./build.sh" >&2
+    exit 1
+fi
+```
+
+Before running, the script checks that the program exists. The error message tells the user exactly
+what to do next.
+
+```bash
+cd "$PROJECT_DIR"
+exec "$BINARY" "$@"
+```
+
+- `cd` ensures that files such as `weather_monthly.csv` and saved reports are found relative to the
+  project folder.
+- `exec` replaces the script process with the program, so keyboard input, Ctrl+C, and the exit code
+  behave normally.
+- `"$@"` forwards any extra arguments. Later we can add `./run.sh --server` for the web version
+  without changing how the basic command works.
+
+### 5.5 How to use it
+
+```bash
+./build.sh
+./run.sh
+```
+
+If a copied file loses its executable permission:
+
+```bash
+chmod +x build.sh run.sh
+```
+
+Current output:
+
+```text
+==============================================
+ Building Solar Panel Efficiency Estimator
+==============================================
+Compiler : Flatpak SDK (host fallback)
+----------------------------------------------
+Build successful: .../solar_estimator
+Run it with:      ./run.sh
+```
+
+Then the menu from Step 1 appears.
+
+### 5.6 Test result
+
+- `./build.sh` completed with **zero compiler warnings**.
+- `./run.sh` displayed the banner and menu.
+- Option `1` correctly reported “not implemented yet”.
+- Option `0` exited cleanly.
+
+### 5.7 What we learned
+
+- How to automate a long compiler command.
+- How to make a script fail safely with `set -euo pipefail`.
+- How to find the script's own folder so it works from anywhere.
+- How to detect the available compiler and fall back when needed.
+- How to pass future command-line options with `"$@"`.
+
+---
+
+## 6. C++ words you will hear
 
 | Word | Simple meaning |
 |---|---|
@@ -500,11 +725,11 @@ These will appear in the next steps.
 
 ---
 
-## 6. The mathematics — how we estimate solar energy
+## 7. The mathematics — how we estimate solar energy
 
 This section explains where each formula comes from. Read it slowly; every symbol is defined.
 
-### 6.1 Units first
+### 7.1 Units first
 
 Solar calculations mix several units. Confusing them is the most common mistake.
 
@@ -527,7 +752,7 @@ energy (kWh) = power (kW) × time (hours)
 
 That is why the daily formula multiplies **kW** by **hours**.
 
-### 6.2 System size
+### 7.2 System size
 
 First we convert the panel setup into kilowatts:
 
@@ -549,7 +774,7 @@ This is the **rated** size. It is the maximum under Standard Test Conditions: 1,
 sunlight and 25 °C panel temperature. Real conditions are usually different, which is why we apply
 correction factors.
 
-### 6.3 Peak sun hours
+### 7.3 Peak sun hours
 
 The sun does not shine at a constant 1,000 W/m² all day. It rises, strengthens, and sets. To make
 the math simple, we convert the whole day's sunlight into **equivalent full-sun hours**:
@@ -588,7 +813,7 @@ For Islamabad, the average is about 16.7 MJ/m²/day:
 
 This is why the city profile for Islamabad says **4.64 h/day**.
 
-### 6.4 Tilt factor — and how we made the formula
+### 7.4 Tilt factor — and how we made the formula
 
 A panel produces the most when sunlight hits it as directly as possible.
 
@@ -655,7 +880,7 @@ is lower, so a steeper panel is better.
 the year, the time of day, and the sun's east-to-west path. Our model is good for comparing
 configurations, not for a professional site survey.
 
-### 6.5 Orientation factor
+### 7.5 Orientation factor
 
 The compass direction also matters. In Pakistan, south-facing panels receive the most annual
 sunlight because the sun spends most of its time in the southern part of the sky.
@@ -676,7 +901,7 @@ We use these rule-of-thumb factors:
 These numbers are **engineering approximations**, not exact physics. They can be adjusted if we
 find better local data. Their purpose is to rank configurations sensibly.
 
-### 6.6 Weather factor
+### 7.6 Weather factor
 
 Weather affects output: clouds block sunlight, rain reduces it further, and haze or smog scatters
 light.
@@ -704,7 +929,7 @@ city profile mode   → weather is already inside the sun-hour data → do not a
 manual mode         → user gives clear-sky hours → apply the weather factor
 ```
 
-### 6.7 Performance ratio (system derate)
+### 7.7 Performance ratio (system derate)
 
 No real solar system delivers 100% of its rated power. Energy is lost in several places:
 
@@ -740,7 +965,7 @@ PR = 0.85
 That means we expect the system to deliver **85%** of its ideal output. The user can change this
 later through inverter and loss inputs.
 
-### 6.8 The daily energy formula
+### 7.8 The daily energy formula
 
 Now we combine everything:
 
@@ -778,7 +1003,7 @@ daily kWh = 5.5 × 4.64 × 1.00 × 1.00 × 0.85
 
 So this system should produce about **21.7 kWh per day** on an average day.
 
-### 6.9 Monthly and yearly energy
+### 7.9 Monthly and yearly energy
 
 A year is not 365 identical days. Each month has different sun hours and a different number of
 days. So we calculate each month separately:
@@ -831,7 +1056,7 @@ This is close to the 21.69 estimate from the annual average sun hours. The small
 because months have different lengths and different sunlight. Using the monthly table is more
 accurate.
 
-### 6.10 Performance ratio check
+### 7.10 Performance ratio check
 
 The performance ratio tells us what fraction of the ideal output we actually got:
 
@@ -850,7 +1075,7 @@ ratio = 21.69 / 25.52 = 0.85 = 85%
 This matches our chosen PR, which is a good sanity check. If the number came out above 100%, we
 would know there is a bug (or double counting).
 
-### 6.11 Comparing configurations
+### 7.11 Comparing configurations
 
 To find the best setup, we do the same calculation for each configuration and compare the annual
 results.
@@ -884,7 +1109,7 @@ What this table teaches:
 - The “best” configuration is the one with the highest annual kWh, not necessarily the cheapest.
   Cost and payback can be added as extra comparison columns.
 
-### 6.12 Money and environmental formulas (planned optional features)
+### 7.12 Money and environmental formulas (planned optional features)
 
 These are not part of the first working version, but they are useful for the final demo.
 
@@ -978,7 +1203,7 @@ inverter kW = peak load in watts × 1.25 / 1,000
 
 The **1.25** is a safety margin for surge currents when appliances start.
 
-### 6.13 What the model ignores
+### 7.13 What the model ignores
 
 We must be honest about limitations:
 
@@ -995,7 +1220,7 @@ The tool is for **learning and comparing options**, not for signing a installati
 
 ---
 
-## 7. How we check that the program is correct
+## 8. How we check that the program is correct
 
 We do not trust a program just because it runs. We compare it with hand calculations.
 
@@ -1052,7 +1277,7 @@ problem.
 
 ---
 
-## 8. Progress log
+## 9. Progress log
 
 ### Done
 
@@ -1063,14 +1288,16 @@ problem.
   - Added `README.md`, `.gitignore`, and this explanation guide.
   - First Git commit: `7b9d39f`.
 
+- [x] **Step 2 — Build and run scripts**
+  - Added `build.sh` and `run.sh`.
+  - Tested one-command build and launch from the new folder.
+  - Build completed with **zero warnings**.
+  - Added a native `g++` path and a Flatpak SDK fallback for this laptop.
+
 ### Next
 
-- [ ] **Step 2 — Build and run scripts**
-  - `build.sh` and `run.sh` so the project builds with one command.
-  - Verify from the new folder.
-
 - [ ] **Step 3 — Formula reference sheet**
-  - Turn Section 6 into a short `docs/FORMULAS.md` quick-reference card.
+  - Turn Section 7 into a short `docs/FORMULAS.md` quick-reference card.
 
 - [ ] **Step 4 — Program skeleton with structs**
   - `CityProfile`, `PanelConfig`, and `Result`.
@@ -1092,7 +1319,7 @@ This log gets updated after every working session. If a step is not checked, it 
 
 ---
 
-## 9. Questions friends and teachers may ask
+## 10. Questions friends and teachers may ask
 
 ### “Why C++? Why not Python?”
 
@@ -1156,7 +1383,7 @@ You do not need to memorise every line of code, but you should understand why ea
 
 ---
 
-## 10. The one-minute team explanation
+## 11. The one-minute team explanation
 
 If someone asks what our project does, say this:
 
@@ -1171,15 +1398,15 @@ That is the project in under a minute.
 
 ---
 
-## 11. What comes next
+## 12. What comes next
 
-**Step 2** adds two scripts:
+**Step 2 is complete.** We now have:
 
 - `build.sh` — compiles `solar_estimator.cpp` with the correct flags.
-- `run.sh` — runs the compiled program.
+- `run.sh` — runs the compiled program and forwards future command-line options.
 
-After that, Step 3 turns the math in Section 6 into a concise formula sheet, and Step 4 starts the
-real data structures and menu logic.
+**Step 3** turns the math in Section 7 into a concise formula sheet, and Step 4 starts the real
+data structures and menu logic.
 
 Every time we finish a step, this guide gets a new entry in the progress log, and the relevant
 section is expanded with the code we actually wrote.
