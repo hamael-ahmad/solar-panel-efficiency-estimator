@@ -16,12 +16,13 @@ reference, see [`docs/FORMULAS.md`](docs/FORMULAS.md).
 
 ## Status
 
-**Steps 1–3 complete — the skeleton builds, runs, and the formula reference is ready.**
+**Steps 1–4 complete — data structures, city data, and a working menu.**
 
-The program currently prints the project banner and a placeholder menu. The solar
-calculations, report writing, and web dashboard will be added step by step. Building
-and running are now one-command operations, and all formulas are documented for the
-console and web versions.
+The program now loads **8 city profiles, 8 orientations, and 5 weather presets**, and
+every menu option is wired to its feature screen. The actual calculations arrive in
+Step 5, then each screen is filled in step by step. Building and running are
+one-command operations, and all formulas are documented for the console and web
+versions.
 
 ---
 

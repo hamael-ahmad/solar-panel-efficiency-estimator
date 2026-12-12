@@ -3,7 +3,7 @@
 > **Who this is for:** every team member, especially anyone who has never written C++ before.
 > **What this is:** a living document. After every step, we add what we built, why we built it,
 > and how it works.
-> **Last updated:** 12 December 2026 — after Step 3.
+> **Last updated:** 12 December 2026 — after Step 4.
 
 **Course:** Fundamentals of Computer Programming  
 **Section:** BSAI-3A · **Submitted to:** Sahar Arshad  
@@ -18,13 +18,14 @@
 3. [Step 1 — what we did](#3-step-1--what-we-did)
 4. [Step 1 code, explained line by line](#4-step-1-code-explained-line-by-line)
 5. [Step 2 — build and run scripts](#5-step-2--build-and-run-scripts)
-6. [C++ words you will hear](#6-c-words-you-will-hear)
-7. [The mathematics — how we estimate solar energy](#7-the-mathematics--how-we-estimate-solar-energy)
-8. [How we check that the program is correct](#8-how-we-check-that-the-program-is-correct)
-9. [Progress log](#9-progress-log)
-10. [Questions friends and teachers may ask](#10-questions-friends-and-teachers-may-ask)
-11. [The one-minute team explanation](#11-the-one-minute-team-explanation)
-12. [What comes next](#12-what-comes-next)
+6. [Step 4 — data structures and menu](#6-step-4--data-structures-and-menu)
+7. [C++ words you will hear](#7-c-words-you-will-hear)
+8. [The mathematics — how we estimate solar energy](#8-the-mathematics--how-we-estimate-solar-energy)
+9. [How we check that the program is correct](#9-how-we-check-that-the-program-is-correct)
+10. [Progress log](#10-progress-log)
+11. [Questions friends and teachers may ask](#11-questions-friends-and-teachers-may-ask)
+12. [The one-minute team explanation](#12-the-one-minute-team-explanation)
+13. [What comes next](#13-what-comes-next)
 
 ---
 
@@ -58,10 +59,10 @@ There are two planned interfaces:
 2. **Web application** — the same formulas in a visual browser interface, built after the console
    version is complete.
 
-**Current status:** the project skeleton exists and builds and runs with two simple commands. The
-formula reference is also ready in [`docs/FORMULAS.md`](FORMULAS.md). The program still prints a
-banner and a menu without calculating anything yet. That is intentional: we build the foundation
-before the features.
+**Current status:** the program now loads all eight city profiles, orientation data, weather
+presets, and month data into real structures. The main menu is active and every option opens its
+own feature screen. The actual formulas are added in Step 5. The quick formula reference is in
+[`docs/FORMULAS.md`](FORMULAS.md).
 
 ---
 
@@ -685,7 +686,278 @@ Then the menu from Step 1 appears.
 
 ---
 
-## 6. C++ words you will hear
+## 6. Step 4 — data structures and menu
+
+**Date:** Saturday, 12 December 2026  
+**Goal:** replace the placeholder skeleton with real data structures, all city data, input helpers,
+and a working menu.
+
+### 6.1 Step 3 recap
+
+Step 3 was documentation only: it created [`FORMULAS.md`](FORMULAS.md), the short formula
+reference. Step 4 is the first real code expansion since the original skeleton.
+
+### 6.2 Why we need structures
+
+Before Step 4, the program could only print text. It had no way to store a city, a panel
+configuration, or a result.
+
+We could use separate variables:
+
+```cpp
+string city1Name;
+double city1Latitude;
+double city1January;
+double city1February;
+// ... this gets out of control quickly
+```
+
+A **struct** groups related values under one name. It is like a form with labelled fields. This
+keeps the program organised and prevents us from mixing up values.
+
+### 6.3 The `CityProfile` struct
+
+```cpp
+struct CityProfile {
+    string name;
+    double latitude;
+    double monthlySun[NUM_MONTHS];
+    double annualSun;
+};
+```
+
+| Field | Meaning |
+|---|---|
+| `name` | city name shown in the menu |
+| `latitude` | used by the tilt formula |
+| `monthlySun[12]` | peak sun hours for January to December |
+| `annualSun` | average peak sun hours per day, used for a quick estimate |
+
+`monthlySun` is an **array inside a struct**. Each city carries its own twelve values.
+
+### 6.4 The `PanelConfig` struct
+
+```cpp
+struct PanelConfig {
+    string name;
+    double panelWatts;
+    int panelCount;
+    double tilt;
+    int orientationIndex;
+};
+```
+
+| Field | Meaning |
+|---|---|
+| `name` | label for this configuration, for example “Rooftop A” |
+| `panelWatts` | rated watts of one panel |
+| `panelCount` | number of panels |
+| `tilt` | panel angle in degrees |
+| `orientationIndex` | 0–7, pointing into the orientation arrays |
+
+`orientationIndex` is a number instead of a string so the program can look up both the display
+name and the correction factor with the same index.
+
+### 6.5 The `Result` struct
+
+```cpp
+struct Result {
+    PanelConfig config;
+    double dailyKWh;
+    double monthlyKWh[NUM_MONTHS];
+    double annualKWh;
+    double performance;
+};
+```
+
+This stores everything calculated for one configuration:
+
+- a copy of the configuration that produced the result,
+- daily energy,
+- all twelve monthly values,
+- yearly total,
+- performance ratio as a percentage.
+
+Step 5 will write the functions that fill these fields. Step 6 will print them.
+
+### 6.6 All eight cities in one array
+
+```cpp
+const CityProfile CITIES[NUM_CITIES] = {
+    {"Karachi", 24.8607, {4.51, 5.04, ...}, 5.38},
+    ...
+};
+```
+
+Explanation:
+
+- `CityProfile CITIES[NUM_CITIES]` is an **array of structs**.
+- `const` means the reference data cannot be changed while the program runs.
+- The inner braces `{4.51, 5.04, ...}` initialise the twelve-element `monthlySun` array.
+- `NUM_CITIES` is 8, so the compiler expects exactly eight entries.
+
+The eight cities are:
+
+```text
+Karachi, Lahore, Islamabad, Quetta, Peshawar, Bagh (AJK), Multan, Faisalabad
+```
+
+The full monthly table is in [`FORMULAS.md`](FORMULAS.md#7-reference-data--eight-pakistani-cities).
+
+### 6.7 Orientation, weather, and month tables
+
+Three more sets of reference data are stored as `const` arrays:
+
+```cpp
+const string ORIENTATION_NAMES[8] = {...};
+const double ORIENTATION_FACTORS[8] = {...};
+
+const string WEATHER_NAMES[5] = {...};
+const double WEATHER_FACTORS[5] = {...};
+
+const string MONTH_NAMES[12] = {...};
+const int MONTH_DAYS[12] = {...};
+```
+
+The orientation arrays are **parallel**: index 0 is South in both arrays, index 1 is Southeast in
+both, and so on. That is why `PanelConfig` only needs to store `orientationIndex`.
+
+### 6.8 Input helpers
+
+The program now has four reusable input functions.
+
+#### `clearInputLine`
+
+```cpp
+void clearInputLine() {
+    cin.clear();
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+}
+```
+
+- `cin.clear()` removes any error flag.
+- `cin.ignore(...)` throws away the rest of the current line.
+- `numeric_limits<streamsize>::max()` means “ignore as many characters as needed”.
+
+This prevents bad input from getting stuck in the buffer and breaking the next prompt.
+
+#### `readInt`
+
+```cpp
+int readInt(const string& prompt, int minValue, int maxValue) {
+    int value;
+    while (true) {
+        cout << prompt;
+        if (cin >> value) {
+            if (value >= minValue && value <= maxValue) {
+                return value;
+            }
+            cout << " Please enter a number between ...";
+        } else {
+            cout << " That is not a number. Please try again.\n";
+            clearInputLine();
+        }
+    }
+}
+```
+
+It keeps asking until the user enters a whole number inside the allowed range. This is how the
+menu rejects `99` or `abc`.
+
+#### `readDouble`
+
+The same pattern for decimal values. It will be used for panel watts, tilt angles, and tariff
+values in later steps.
+
+#### `waitForEnter`
+
+```cpp
+void waitForEnter() {
+    cout << "\n Press Enter to return to the menu...";
+    clearInputLine();
+    cin.get();
+    cout << '\n';
+}
+```
+
+The menu choice leaves a newline in the input buffer. `clearInputLine()` removes it, then
+`cin.get()` waits for the user to press Enter. The final newline keeps the next menu from starting
+on the same line.
+
+### 6.9 A real menu with dispatch
+
+The menu is printed by `printMenu()`. The choice is read with `readInt(" Enter choice: ", 0, 9)`.
+
+A `switch` sends the choice to the correct feature function:
+
+```cpp
+switch (choice) {
+    case 1: runQuickEstimate(); break;
+    case 2: runComparison(); break;
+    // ...
+    case 0: cout << "\n Goodbye!\n"; break;
+}
+```
+
+Each feature currently calls `showPlaceholder()`:
+
+```cpp
+void runQuickEstimate() {
+    showPlaceholder("QUICK ESTIMATE", "Step 6");
+}
+```
+
+Why separate functions?
+
+- Step 6 can replace the body of `runQuickEstimate()` without touching the menu.
+- Step 7 can replace `runComparison()`.
+- The menu structure stays stable while features are added one by one.
+
+### 6.10 Program output
+
+At startup the program reports what it loaded:
+
+```text
+ Data loaded: 8 cities, 8 orientations, 5 weather presets, 10 configuration slots.
+ The real menu is active. Calculations will be added in Step 5.
+```
+
+Choosing option 1 shows:
+
+```text
+==============================================================================
+ QUICK ESTIMATE
+==============================================================================
+
+ This feature is planned for Step 6.
+ Step 4 prepared the data structures, city data, and menu only.
+
+ Press Enter to return to the menu...
+```
+
+### 6.11 Test results
+
+- `./build.sh` completed with **zero warnings**.
+- The banner reported **8 cities, 8 orientations, 5 weather presets**.
+- Menu options 1–9 each opened the correct placeholder screen.
+- Typing `abc` printed “That is not a number” and re-prompted.
+- Typing `99` printed the allowed range and re-prompted.
+- Option `0` exited cleanly.
+- Pressing Enter returned to the menu without leaving text on the same line.
+
+### 6.12 What we learned
+
+- How to group related data with `struct`.
+- How to create an array of structs with nested initialisation.
+- Why reference data should be `const`.
+- How parallel arrays link names to factors through an index.
+- How to validate integer and decimal input safely.
+- How a `switch` dispatches menu choices to separate feature functions.
+- How to build a program one layer at a time without rewriting everything.
+
+---
+
+## 7. C++ words you will hear
 
 | Word | Simple meaning |
 |---|---|
@@ -726,12 +998,12 @@ These will appear in the next steps.
 
 ---
 
-## 7. The mathematics — how we estimate solar energy
+## 8. The mathematics — how we estimate solar energy
 
 This section explains where each formula comes from. Read it slowly; every symbol is defined.
 A shorter quick-reference version is available in [`FORMULAS.md`](FORMULAS.md).
 
-### 7.1 Units first
+### 8.1 Units first
 
 Solar calculations mix several units. Confusing them is the most common mistake.
 
@@ -754,7 +1026,7 @@ energy (kWh) = power (kW) × time (hours)
 
 That is why the daily formula multiplies **kW** by **hours**.
 
-### 7.2 System size
+### 8.2 System size
 
 First we convert the panel setup into kilowatts:
 
@@ -776,7 +1048,7 @@ This is the **rated** size. It is the maximum under Standard Test Conditions: 1,
 sunlight and 25 °C panel temperature. Real conditions are usually different, which is why we apply
 correction factors.
 
-### 7.3 Peak sun hours
+### 8.3 Peak sun hours
 
 The sun does not shine at a constant 1,000 W/m² all day. It rises, strengthens, and sets. To make
 the math simple, we convert the whole day's sunlight into **equivalent full-sun hours**:
@@ -815,7 +1087,7 @@ For Islamabad, the average is about 16.7 MJ/m²/day:
 
 This is why the city profile for Islamabad says **4.64 h/day**.
 
-### 7.4 Tilt factor — and how we made the formula
+### 8.4 Tilt factor — and how we made the formula
 
 A panel produces the most when sunlight hits it as directly as possible.
 
@@ -882,7 +1154,7 @@ is lower, so a steeper panel is better.
 the year, the time of day, and the sun's east-to-west path. Our model is good for comparing
 configurations, not for a professional site survey.
 
-### 7.5 Orientation factor
+### 8.5 Orientation factor
 
 The compass direction also matters. In Pakistan, south-facing panels receive the most annual
 sunlight because the sun spends most of its time in the southern part of the sky.
@@ -903,7 +1175,7 @@ We use these rule-of-thumb factors:
 These numbers are **engineering approximations**, not exact physics. They can be adjusted if we
 find better local data. Their purpose is to rank configurations sensibly.
 
-### 7.6 Weather factor
+### 8.6 Weather factor
 
 Weather affects output: clouds block sunlight, rain reduces it further, and haze or smog scatters
 light.
@@ -931,7 +1203,7 @@ city profile mode   → weather is already inside the sun-hour data → do not a
 manual mode         → user gives clear-sky hours → apply the weather factor
 ```
 
-### 7.7 Performance ratio (system derate)
+### 8.7 Performance ratio (system derate)
 
 No real solar system delivers 100% of its rated power. Energy is lost in several places:
 
@@ -967,7 +1239,7 @@ PR = 0.85
 That means we expect the system to deliver **85%** of its ideal output. The user can change this
 later through inverter and loss inputs.
 
-### 7.8 The daily energy formula
+### 8.8 The daily energy formula
 
 Now we combine everything:
 
@@ -1005,7 +1277,7 @@ daily kWh = 5.5 × 4.64 × 1.00 × 1.00 × 0.85
 
 So this system should produce about **21.7 kWh per day** on an average day.
 
-### 7.9 Monthly and yearly energy
+### 8.9 Monthly and yearly energy
 
 A year is not 365 identical days. Each month has different sun hours and a different number of
 days. So we calculate each month separately:
@@ -1058,7 +1330,7 @@ This is close to the 21.69 estimate from the annual average sun hours. The small
 because months have different lengths and different sunlight. Using the monthly table is more
 accurate.
 
-### 7.10 Performance ratio check
+### 8.10 Performance ratio check
 
 The performance ratio tells us what fraction of the ideal output we actually got:
 
@@ -1077,7 +1349,7 @@ ratio = 21.69 / 25.52 = 0.85 = 85%
 This matches our chosen PR, which is a good sanity check. If the number came out above 100%, we
 would know there is a bug (or double counting).
 
-### 7.11 Comparing configurations
+### 8.11 Comparing configurations
 
 To find the best setup, we do the same calculation for each configuration and compare the annual
 results.
@@ -1111,7 +1383,7 @@ What this table teaches:
 - The “best” configuration is the one with the highest annual kWh, not necessarily the cheapest.
   Cost and payback can be added as extra comparison columns.
 
-### 7.12 Money and environmental formulas (planned optional features)
+### 8.12 Money and environmental formulas (planned optional features)
 
 These are not part of the first working version, but they are useful for the final demo.
 
@@ -1205,7 +1477,7 @@ inverter kW = peak load in watts × 1.25 / 1,000
 
 The **1.25** is a safety margin for surge currents when appliances start.
 
-### 7.13 What the model ignores
+### 8.13 What the model ignores
 
 We must be honest about limitations:
 
@@ -1222,7 +1494,7 @@ The tool is for **learning and comparing options**, not for signing a installati
 
 ---
 
-## 8. How we check that the program is correct
+## 9. How we check that the program is correct
 
 We do not trust a program just because it runs. We compare it with hand calculations.
 
@@ -1279,7 +1551,7 @@ problem.
 
 ---
 
-## 9. Progress log
+## 10. Progress log
 
 ### Done
 
@@ -1301,11 +1573,14 @@ problem.
   - Included units, defaults, core formulas, city data for all eight cities, worked example, and parity test vectors.
   - Cross-checked all numbers against the hand calculations in this guide.
 
-### Next
+- [x] **Step 4 — Data structures and menu**
+  - Added the `CityProfile`, `PanelConfig`, and `Result` structs.
+  - Loaded all eight city profiles, eight orientations, five weather presets, and month data.
+  - Added validated integer and decimal input helpers.
+  - Wired all nine menu options to their feature screens.
+  - Build verified with **zero warnings**.
 
-- [ ] **Step 4 — Program skeleton with structs**
-  - `CityProfile`, `PanelConfig`, and `Result`.
-  - Input helpers and the real menu loop.
+### Next
 
 - [ ] **Step 5 — Weather data and calculation engine**
   - City monthly sun hours for all eight cities.
@@ -1323,7 +1598,7 @@ This log gets updated after every working session. If a step is not checked, it 
 
 ---
 
-## 10. Questions friends and teachers may ask
+## 11. Questions friends and teachers may ask
 
 ### “Why C++? Why not Python?”
 
@@ -1387,7 +1662,7 @@ You do not need to memorise every line of code, but you should understand why ea
 
 ---
 
-## 11. The one-minute team explanation
+## 12. The one-minute team explanation
 
 If someone asks what our project does, say this:
 
@@ -1402,16 +1677,18 @@ That is the project in under a minute.
 
 ---
 
-## 12. What comes next
+## 13. What comes next
 
-**Step 3 is complete.** We now have:
+**Step 4 is complete.** We now have:
 
-- `build.sh` — compiles `solar_estimator.cpp` with the correct flags.
-- `run.sh` — runs the compiled program and forwards future command-line options.
-- `docs/FORMULAS.md` — a concise formula card with units, defaults, city data, and test vectors.
+- `CityProfile`, `PanelConfig`, and `Result` structures.
+- All eight city profiles, eight orientations, five weather presets, and month data.
+- Validated integer and decimal input helpers.
+- A working menu that dispatches to each feature screen.
+- `docs/FORMULAS.md` as the calculation reference.
 
-**Step 4** starts the real data structures and menu logic: the city profile, panel configuration,
-and result structures, plus input helpers.
+**Step 5** adds the calculation engine: tilt factor, orientation factor, performance ratio, and the
+daily, monthly, and yearly energy functions that fill the `Result` structure.
 
 Every time we finish a step, this guide gets a new entry in the progress log, and the relevant
 section is expanded with the code we actually wrote.
