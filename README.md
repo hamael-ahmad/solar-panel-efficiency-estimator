@@ -16,12 +16,13 @@ reference, see [`docs/FORMULAS.md`](docs/FORMULAS.md).
 
 ## Status
 
-**Steps 1–6 complete — the Quick Estimate screen is working.**
+**Steps 1–7 complete — Quick Estimate and Configuration Comparison are working.**
 
 The program loads **8 city profiles, 8 orientations, and 5 weather presets**, and the
 calculation engine is verified with `./run.sh --test`. Menu option **1 — Quick Estimate**
-now asks for a city and panel configuration, then shows daily, monthly-average, and
-yearly output. The remaining menu options are placeholders for Steps 7–9.
+calculates one setup. Menu option **2 — Compare Configurations** calculates up to ten
+setups, ranks them by yearly output, and highlights the best. The remaining menu options
+are placeholders for Steps 8–9.
 
 ---
 
@@ -62,7 +63,7 @@ Monthly peak sun hours come from the Open-Meteo Historical Weather API (2025).
 | 9 | Demo mode for the viva |
 | 0 | Exit |
 
-Menu option **1** is fully working. Options 2–9 are placeholders until their step is
+Menu options **1–2** are fully working. Options 3–9 are placeholders until their step is
 implemented.
 
 ---

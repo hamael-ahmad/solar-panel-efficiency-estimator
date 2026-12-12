@@ -3,7 +3,7 @@
 > **Who this is for:** every team member, especially anyone who has never written C++ before.
 > **What this is:** a living document. After every step, we add what we built, why we built it,
 > and how it works.
-> **Last updated:** 12 December 2026 — after Step 6.
+> **Last updated:** 12 December 2026 — after Step 7.
 
 **Course:** Fundamentals of Computer Programming  
 **Section:** BSAI-3A · **Submitted to:** Sahar Arshad  
@@ -21,13 +21,14 @@
 6. [Step 4 — data structures and menu](#6-step-4--data-structures-and-menu)
 7. [Step 5 — calculation engine](#7-step-5--calculation-engine)
 8. [Step 6 — quick estimate screen](#8-step-6--quick-estimate-screen)
-9. [C++ words you will hear](#9-c-words-you-will-hear)
-10. [The mathematics — how we estimate solar energy](#10-the-mathematics--how-we-estimate-solar-energy)
-11. [How we check that the program is correct](#11-how-we-check-that-the-program-is-correct)
-12. [Progress log](#12-progress-log)
-13. [Questions friends and teachers may ask](#13-questions-friends-and-teachers-may-ask)
-14. [The one-minute team explanation](#14-the-one-minute-team-explanation)
-15. [What comes next](#15-what-comes-next)
+9. [Step 7 — configuration comparison](#9-step-7--configuration-comparison)
+10. [C++ words you will hear](#10-c-words-you-will-hear)
+11. [The mathematics — how we estimate solar energy](#11-the-mathematics--how-we-estimate-solar-energy)
+12. [How we check that the program is correct](#12-how-we-check-that-the-program-is-correct)
+13. [Progress log](#13-progress-log)
+14. [Questions friends and teachers may ask](#14-questions-friends-and-teachers-may-ask)
+15. [The one-minute team explanation](#15-the-one-minute-team-explanation)
+16. [What comes next](#16-what-comes-next)
 
 ---
 
@@ -61,10 +62,10 @@ There are two planned interfaces:
 2. **Web application** — the same formulas in a visual browser interface, built after the console
    version is complete.
 
-**Current status:** the calculation engine is implemented and verified, and the **Quick Estimate**
-screen is fully working. It takes a city, panel wattage, panel count, tilt, and orientation, then
-shows daily, monthly-average, and yearly output. The remaining menu screens are placeholders for
-Steps 7–9. The quick formula reference is in [`docs/FORMULAS.md`](FORMULAS.md).
+**Current status:** the calculation engine, **Quick Estimate**, and **Configuration Comparison**
+screens are fully working. The program can rank up to ten setups for one city and highlight the
+highest yearly output. The remaining menu screens are placeholders for Steps 8–9. The quick
+formula reference is in [`docs/FORMULAS.md`](FORMULAS.md).
 
 ---
 
@@ -1452,7 +1453,251 @@ Performance : 70.73 %
 
 ---
 
-## 9. C++ words you will hear
+## 9. Step 7 — configuration comparison
+
+**Date:** Saturday, 12 December 2026  
+**Goal:** calculate several panel setups for one city, rank them, and identify the best.
+
+### 9.1 What the screen does
+
+```text
+Choose one city
+        │
+        ▼
+Enter how many configurations (2–10)
+        │
+        ▼
+For each configuration: name, watts, panels, tilt, orientation
+        │
+        ▼
+calculateResult() for every configuration
+        │
+        ▼
+Sort from highest yearly output to lowest
+        │
+        ▼
+Show ranked table + bar chart + best setup
+```
+
+The quick estimate handles one configuration. Comparison handles up to ten and answers:
+
+> “Which of these setups produces the most energy?”
+
+### 9.2 Reusing the `Analysis` struct
+
+The comparison fills the array that was prepared in Step 6:
+
+```cpp
+struct Analysis {
+    Result results[MAX_CONFIGS];   // 10 slots
+    int count;
+    CityProfile city;
+    bool valid;
+};
+```
+
+After the comparison:
+
+- `results[0]` is the best configuration,
+- `results[1]` is second best,
+- `count` is how many were compared,
+- `city` is the location used,
+- `valid` is true.
+
+The result is kept in memory, so Step 8 can reuse the same city and best configuration.
+
+### 9.3 Reading configuration names
+
+The program now has a `readLine` helper:
+
+```cpp
+string readLine(const string& prompt) {
+    cout << prompt;
+    string value;
+    getline(cin, value);
+    return value;
+}
+```
+
+`getline` reads spaces, so names like `Large 700W x 6` work correctly.
+
+Before calling it, the comparison screen calls `clearInputLine()` because the previous input used
+`cin >>`, which leaves a newline in the buffer. Without clearing, `getline` would read an empty line
+immediately.
+
+If the user presses Enter without typing a name:
+
+```cpp
+config.name = name.empty() ? ("Config " + to_string(i + 1)) : name;
+```
+
+The ternary operator gives a default name such as `Config 1`.
+
+### 9.4 Reusing the panel input helper
+
+The prompt sequence is now in one function:
+
+```cpp
+void readPanelValues(PanelConfig& config) {
+    config.panelWatts = readDouble(" Panel wattage (W, 50-1000): ", 50.0, 1000.0);
+    config.panelCount = readInt(" Number of panels (1-100): ", 1, 100);
+    config.tilt = readDouble(" Tilt angle (0-90 degrees): ", 0.0, 90.0);
+    config.orientationIndex = selectOrientation();
+}
+```
+
+Both the quick estimate and the comparison use it. If we change a range or a prompt, we change it
+in one place only.
+
+### 9.5 Collecting the configurations
+
+The user chooses how many setups to compare:
+
+```cpp
+int count = readInt(" How many configurations (2-10): ", 2, MAX_CONFIGS);
+```
+
+The loop then collects each one:
+
+```cpp
+for (int i = 0; i < count; ++i) {
+    // read name and panel values
+    calculateResult(analysis.results[i], config, city);
+}
+```
+
+After each calculation, the screen prints the yearly output immediately, so the user can catch a
+mistake before entering the remaining setups.
+
+### 9.6 Sorting the results
+
+The table is ranked with a **bubble sort**:
+
+```cpp
+for (int i = 0; i < count - 1; ++i) {
+    for (int j = 0; j < count - i - 1; ++j) {
+        if (results[j].annualKWh < results[j + 1].annualKWh) {
+            Result temp = results[j];
+            results[j] = results[j + 1];
+            results[j + 1] = temp;
+        }
+    }
+}
+```
+
+- The outer loop repeats the passes.
+- The inner loop compares neighbouring results.
+- If the left result is smaller, the two are swapped.
+- After all passes, the largest value is at index 0.
+
+This is not the fastest sorting algorithm, but it is easy to read, easy to explain, and more than
+fast enough for ten configurations.
+
+### 9.7 The ranked table
+
+```text
+------------------------------------------------------------------------------
+Rank Configuration           kW   Tilt  Direction      Daily     Yearly    Perf
+------------------------------------------------------------------------------
+1    Large 700W x 6        4.20   34.0  South          16.56    6052.81   85.0%
+2    Standard 550W x 4     2.20   34.0  South           8.68    3170.52   85.0%
+3    Flat 550W x 4         2.20    0.0  South           7.22    2638.24   70.7%
+4    East 550W x 4         2.20   34.0  East            6.94    2536.41   68.0%
+5    Budget 550W x 2       1.10   34.0  South           4.34    1585.26   85.0%
+------------------------------------------------------------------------------
+```
+
+The columns are built with `setw`, `left`, and `right`. Long names are shortened to 17 characters
+so they do not push the numbers out of alignment.
+
+The table shows:
+
+- rank,
+- configuration name,
+- system size,
+- tilt,
+- direction,
+- daily output,
+- yearly output,
+- performance.
+
+### 9.8 The bar chart
+
+Below the table, each configuration gets a relative bar:
+
+```text
+ ANNUAL OUTPUT CHART
+------------------------------------------------------------------------------
+ Large 700W x 6     | #################################### 6053 kWh
+ Standard 550W x 4  | ################## 3171 kWh
+ Flat 550W x 4      | ############### 2638 kWh
+ East 550W x 4      | ############### 2536 kWh
+ Budget 550W x 2    | ######### 1585 kWh
+------------------------------------------------------------------------------
+```
+
+The best result gets **36 characters**. Every other bar is scaled:
+
+```text
+barLength = annual kWh / best annual kWh × 36
+```
+
+This makes the differences visible without needing a graphics library.
+
+### 9.9 The best configuration
+
+After sorting, the winner is simply the first result:
+
+```cpp
+analysis.results[0]
+```
+
+The screen prints:
+
+```text
+Best configuration: Large 700W x 6 (6052.81 kWh/year)
+```
+
+It also reminds the user that the highest output is not automatically the best **value**:
+
+> “The best setup has the highest yearly output, not necessarily the lowest cost.”
+
+Cost comparison can be added later.
+
+### 9.10 Test results
+
+Five Islamabad configurations were compared:
+
+| Rank | Configuration | kW | Tilt | Direction | Daily kWh | Yearly kWh | Perf |
+|---:|---|---:|---:|---|---:|---:|---:|
+| 1 | Large 700W × 6 | 4.20 | 34° | South | 16.56 | 6,052.81 | 85.0% |
+| 2 | Standard 550W × 4 | 2.20 | 34° | South | 8.68 | 3,170.52 | 85.0% |
+| 3 | Flat 550W × 4 | 2.20 | 0° | South | 7.22 | 2,638.24 | 70.7% |
+| 4 | East 550W × 4 | 2.20 | 34° | East | 6.94 | 2,536.41 | 68.0% |
+| 5 | Budget 550W × 2 | 1.10 | 34° | South | 4.34 | 1,585.26 | 85.0% |
+
+Checks:
+
+- The largest system ranked first.
+- Flat and east-facing systems lost output as expected.
+- Entering only one configuration was rejected; the minimum is two.
+- Blank names produced `Config 1`, `Config 2`, and so on.
+- The build completed with **zero warnings**.
+
+### 9.11 What we learned
+
+- How to reuse one struct to store a whole analysis.
+- How to read text containing spaces with `getline`.
+- Why input buffers must be cleared when mixing `cin >>` and `getline`.
+- How to collect several records into an array.
+- How bubble sort ranks results from highest to lowest.
+- How to format a readable comparison table.
+- How to draw a relative bar chart with plain characters.
+- Why “best output” and “best value” are different questions.
+
+---
+
+## 10. C++ words you will hear
 
 | Word | Simple meaning |
 |---|---|
@@ -1493,12 +1738,12 @@ These will appear in the next steps.
 
 ---
 
-## 10. The mathematics — how we estimate solar energy
+## 11. The mathematics — how we estimate solar energy
 
 This section explains where each formula comes from. Read it slowly; every symbol is defined.
 A shorter quick-reference version is available in [`FORMULAS.md`](FORMULAS.md).
 
-### 10.1 Units first
+### 11.1 Units first
 
 Solar calculations mix several units. Confusing them is the most common mistake.
 
@@ -1521,7 +1766,7 @@ energy (kWh) = power (kW) × time (hours)
 
 That is why the daily formula multiplies **kW** by **hours**.
 
-### 10.2 System size
+### 11.2 System size
 
 First we convert the panel setup into kilowatts:
 
@@ -1543,7 +1788,7 @@ This is the **rated** size. It is the maximum under Standard Test Conditions: 1,
 sunlight and 25 °C panel temperature. Real conditions are usually different, which is why we apply
 correction factors.
 
-### 10.3 Peak sun hours
+### 11.3 Peak sun hours
 
 The sun does not shine at a constant 1,000 W/m² all day. It rises, strengthens, and sets. To make
 the math simple, we convert the whole day's sunlight into **equivalent full-sun hours**:
@@ -1582,7 +1827,7 @@ For Islamabad, the average is about 16.7 MJ/m²/day:
 
 This is why the city profile for Islamabad says **4.64 h/day**.
 
-### 10.4 Tilt factor — and how we made the formula
+### 11.4 Tilt factor — and how we made the formula
 
 A panel produces the most when sunlight hits it as directly as possible.
 
@@ -1649,7 +1894,7 @@ is lower, so a steeper panel is better.
 the year, the time of day, and the sun's east-to-west path. Our model is good for comparing
 configurations, not for a professional site survey.
 
-### 10.5 Orientation factor
+### 11.5 Orientation factor
 
 The compass direction also matters. In Pakistan, south-facing panels receive the most annual
 sunlight because the sun spends most of its time in the southern part of the sky.
@@ -1670,7 +1915,7 @@ We use these rule-of-thumb factors:
 These numbers are **engineering approximations**, not exact physics. They can be adjusted if we
 find better local data. Their purpose is to rank configurations sensibly.
 
-### 10.6 Weather factor
+### 11.6 Weather factor
 
 Weather affects output: clouds block sunlight, rain reduces it further, and haze or smog scatters
 light.
@@ -1698,7 +1943,7 @@ city profile mode   → weather is already inside the sun-hour data → do not a
 manual mode         → user gives clear-sky hours → apply the weather factor
 ```
 
-### 10.7 Performance ratio (system derate)
+### 11.7 Performance ratio (system derate)
 
 No real solar system delivers 100% of its rated power. Energy is lost in several places:
 
@@ -1734,7 +1979,7 @@ PR = 0.85
 That means we expect the system to deliver **85%** of its ideal output. The user can change this
 later through inverter and loss inputs.
 
-### 10.8 The daily energy formula
+### 11.8 The daily energy formula
 
 Now we combine everything:
 
@@ -1772,7 +2017,7 @@ daily kWh = 5.5 × 4.64 × 1.00 × 1.00 × 0.85
 
 So this system should produce about **21.7 kWh per day** on an average day.
 
-### 10.9 Monthly and yearly energy
+### 11.9 Monthly and yearly energy
 
 A year is not 365 identical days. Each month has different sun hours and a different number of
 days. So we calculate each month separately:
@@ -1825,7 +2070,7 @@ This is close to the 21.69 estimate from the annual average sun hours. The small
 because months have different lengths and different sunlight. Using the monthly table is more
 accurate.
 
-### 10.10 Performance ratio check
+### 11.10 Performance ratio check
 
 The performance ratio tells us what fraction of the ideal output we actually got:
 
@@ -1844,7 +2089,7 @@ ratio = 21.69 / 25.52 = 0.85 = 85%
 This matches our chosen PR, which is a good sanity check. If the number came out above 100%, we
 would know there is a bug (or double counting).
 
-### 10.11 Comparing configurations
+### 11.11 Comparing configurations
 
 To find the best setup, we do the same calculation for each configuration and compare the annual
 results.
@@ -1878,7 +2123,7 @@ What this table teaches:
 - The “best” configuration is the one with the highest annual kWh, not necessarily the cheapest.
   Cost and payback can be added as extra comparison columns.
 
-### 10.12 Money and environmental formulas (planned optional features)
+### 11.12 Money and environmental formulas (planned optional features)
 
 These are not part of the first working version, but they are useful for the final demo.
 
@@ -1972,7 +2217,7 @@ inverter kW = peak load in watts × 1.25 / 1,000
 
 The **1.25** is a safety margin for surge currents when appliances start.
 
-### 10.13 What the model ignores
+### 11.13 What the model ignores
 
 We must be honest about limitations:
 
@@ -1989,7 +2234,7 @@ The tool is for **learning and comparing options**, not for signing a installati
 
 ---
 
-## 11. How we check that the program is correct
+## 12. How we check that the program is correct
 
 We do not trust a program just because it runs. We compare it with hand calculations.
 
@@ -2046,7 +2291,7 @@ problem.
 
 ---
 
-## 12. Progress log
+## 13. Progress log
 
 ### Done
 
@@ -2088,9 +2333,16 @@ problem.
   - Stored the latest result in an `Analysis` object for later steps.
   - Verified exact parity values and invalid-input handling.
 
+- [x] **Step 7 — Configuration comparison**
+  - Added support for comparing 2–10 configurations.
+  - Added configuration names with defaults.
+  - Calculated and stored every setup in the `Analysis` array.
+  - Sorted results by yearly output with bubble sort.
+  - Added a ranked table, relative bar chart, and best-setup line.
+  - Verified ranking with five Islamabad configurations.
+
 ### Next
 
-- [ ] **Step 7 — Configuration comparison and best setup**
 - [ ] **Step 8 — Monthly simulation and tilt optimizer**
 - [ ] **Step 9 — Reports, help, and demo mode**
 - [ ] **Step 10 — Testing and 25% submission package**
@@ -2101,7 +2353,7 @@ This log gets updated after every working session. If a step is not checked, it 
 
 ---
 
-## 13. Questions friends and teachers may ask
+## 14. Questions friends and teachers may ask
 
 ### “Why C++? Why not Python?”
 
@@ -2165,7 +2417,7 @@ You do not need to memorise every line of code, but you should understand why ea
 
 ---
 
-## 14. The one-minute team explanation
+## 15. The one-minute team explanation
 
 If someone asks what our project does, say this:
 
@@ -2180,18 +2432,17 @@ That is the project in under a minute.
 
 ---
 
-## 15. What comes next
+## 16. What comes next
 
-**Step 6 is complete.** We now have:
+**Step 7 is complete.** We now have:
 
 - A working **Quick Estimate** screen.
-- City and orientation menus with all eight options.
-- Validated panel wattage, panel count, and tilt inputs.
-- Daily, monthly-average, and yearly results displayed on screen.
-- The latest result saved in an `Analysis` object for later steps.
+- A working **Configuration Comparison** screen for 2–10 setups.
+- Ranked results, a relative bar chart, and the best configuration highlighted.
+- The latest comparison stored in the `Analysis` array for reuse.
 
-**Step 7** adds configuration comparison: calculate several panel setups, sort them by yearly
-output, and highlight the best one.
+**Step 8** adds the 12-month simulation and the tilt-angle optimizer. These reuse the city and
+configuration stored by the comparison screen.
 
 Every time we finish a step, this guide gets a new entry in the progress log, and the relevant
 section is expanded with the code we actually wrote.

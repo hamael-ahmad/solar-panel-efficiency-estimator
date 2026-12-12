@@ -35,7 +35,7 @@ using namespace std;
 // Constants
 // ---------------------------------------------------------------------------
 const string PROJECT_TITLE = "SOLAR PANEL EFFICIENCY ESTIMATOR";
-const string PROJECT_VERSION = "v0.4 - Quick Estimate";
+const string PROJECT_VERSION = "v0.5 - Configuration Comparison";
 const int LINE_WIDTH = 78;
 
 const int NUM_MONTHS = 12;
@@ -235,6 +235,15 @@ double readDouble(const string& prompt, double minValue, double maxValue) {
     }
 }
 
+// Read a full line of text. Call clearInputLine() first if the previous
+// input used cin >>, because that leaves a newline in the buffer.
+string readLine(const string& prompt) {
+    cout << prompt;
+    string value;
+    getline(cin, value);
+    return value;
+}
+
 // Pause so the user can read a screen before the menu is printed again.
 void waitForEnter() {
     cout << "\n Press Enter to return to the menu...";
@@ -368,6 +377,13 @@ int selectOrientation() {
     return readInt(" Select orientation: ", 1, NUM_ORIENTATIONS) - 1;
 }
 
+void readPanelValues(PanelConfig& config) {
+    config.panelWatts = readDouble(" Panel wattage (W, 50-1000): ", 50.0, 1000.0);
+    config.panelCount = readInt(" Number of panels (1-100): ", 1, 100);
+    config.tilt = readDouble(" Tilt angle (0-90 degrees): ", 0.0, 90.0);
+    config.orientationIndex = selectOrientation();
+}
+
 void runQuickEstimate(Analysis& analysis) {
     printLine();
     cout << " QUICK ESTIMATE\n";
@@ -378,17 +394,9 @@ void runQuickEstimate(Analysis& analysis) {
     const CityProfile& city = CITIES[cityIndex];
 
     cout << '\n';
-    double panelWatts = readDouble(" Panel wattage (W, 50-1000): ", 50.0, 1000.0);
-    int panelCount = readInt(" Number of panels (1-100): ", 1, 100);
-    double tilt = readDouble(" Tilt angle (0-90 degrees): ", 0.0, 90.0);
-    int orientationIndex = selectOrientation();
-
     PanelConfig config;
     config.name = "Quick estimate";
-    config.panelWatts = panelWatts;
-    config.panelCount = panelCount;
-    config.tilt = tilt;
-    config.orientationIndex = orientationIndex;
+    readPanelValues(config);
 
     Result result;
     calculateResult(result, config, city);
@@ -429,8 +437,133 @@ void runQuickEstimate(Analysis& analysis) {
     waitForEnter();
 }
 
-void runComparison() {
-    showPlaceholder("COMPARE CONFIGURATIONS", "Step 7");
+void sortResultsByAnnual(Result results[], int count) {
+    // Bubble sort: largest yearly output first.
+    for (int i = 0; i < count - 1; ++i) {
+        for (int j = 0; j < count - i - 1; ++j) {
+            if (results[j].annualKWh < results[j + 1].annualKWh) {
+                Result temp = results[j];
+                results[j] = results[j + 1];
+                results[j + 1] = temp;
+            }
+        }
+    }
+}
+
+string shortenedName(const string& name, int width) {
+    if (static_cast<int>(name.length()) <= width) {
+        return name;
+    }
+    return name.substr(0, width);
+}
+
+void printComparisonTable(const Analysis& analysis) {
+    printLine('-');
+    cout << left << setw(5) << "Rank"
+         << setw(18) << "Configuration"
+         << right << setw(8) << "kW"
+         << setw(7) << "Tilt"
+         << "  " << left << setw(10) << "Direction"
+         << right << setw(10) << "Daily"
+         << setw(11) << "Yearly"
+         << setw(8) << "Perf" << "\n";
+    printLine('-');
+
+    for (int i = 0; i < analysis.count; ++i) {
+        const Result& result = analysis.results[i];
+
+        cout << left << setw(5) << (i + 1)
+             << setw(18) << shortenedName(result.config.name, 17)
+             << right << setw(8) << formatDouble(systemSizeKW(result.config), 2)
+             << setw(7) << formatDouble(result.config.tilt, 1)
+             << "  " << left << setw(10)
+             << ORIENTATION_NAMES[result.config.orientationIndex]
+             << right << setw(10) << formatDouble(result.dailyKWh, 2)
+             << setw(11) << formatDouble(result.annualKWh, 2)
+             << setw(7) << formatDouble(result.performance, 1) << "%\n";
+    }
+
+    printLine('-');
+}
+
+void printAnnualBarChart(const Analysis& analysis) {
+    if (analysis.count == 0 || analysis.results[0].annualKWh <= 0.0) {
+        return;
+    }
+
+    double bestAnnual = analysis.results[0].annualKWh;
+
+    cout << '\n';
+    printLine('-');
+    cout << " ANNUAL OUTPUT CHART\n";
+    printLine('-');
+
+    for (int i = 0; i < analysis.count; ++i) {
+        const Result& result = analysis.results[i];
+        int barLength = static_cast<int>(result.annualKWh / bestAnnual * 36.0);
+
+        if (barLength < 1 && result.annualKWh > 0.0) {
+            barLength = 1;
+        }
+
+        cout << " " << left << setw(18)
+             << shortenedName(result.config.name, 17)
+             << " | " << string(barLength, '#') << " "
+             << formatDouble(result.annualKWh, 0) << " kWh\n";
+    }
+
+    printLine('-');
+}
+
+void runComparison(Analysis& analysis) {
+    printLine();
+    cout << " COMPARE CONFIGURATIONS\n";
+    printLine();
+    cout << " Compare up to " << MAX_CONFIGS << " setups for one city.\n";
+    cout << " Results are ranked by yearly output.\n\n";
+
+    int cityIndex = selectCity();
+    const CityProfile& city = CITIES[cityIndex];
+
+    int count = readInt(" How many configurations (2-10): ", 2, MAX_CONFIGS);
+
+    for (int i = 0; i < count; ++i) {
+        cout << "\n Configuration " << (i + 1) << " of " << count << "\n";
+        printLine('-');
+
+        clearInputLine();
+        string name = readLine(" Name (Enter for default): ");
+
+        PanelConfig config;
+        config.name = name.empty() ? ("Config " + to_string(i + 1)) : name;
+
+        readPanelValues(config);
+        calculateResult(analysis.results[i], config, city);
+
+        cout << " Saved: " << formatDouble(analysis.results[i].annualKWh, 2)
+             << " kWh/year\n";
+    }
+
+    analysis.city = city;
+    analysis.count = count;
+    analysis.valid = true;
+
+    sortResultsByAnnual(analysis.results, analysis.count);
+
+    cout << '\n';
+    printLine();
+    cout << " COMPARISON RESULT - " << city.name << '\n';
+    printLine();
+
+    printComparisonTable(analysis);
+    printAnnualBarChart(analysis);
+
+    cout << "\n Best configuration: " << analysis.results[0].config.name
+         << " (" << formatDouble(analysis.results[0].annualKWh, 2)
+         << " kWh/year)\n";
+    cout << " The best setup has the highest yearly output, not necessarily the lowest cost.\n";
+
+    waitForEnter();
 }
 
 void runMonthlySimulation() {
@@ -549,7 +682,7 @@ int main(int argc, char* argv[]) {
          << NUM_WEATHER << " weather presets, "
          << MAX_CONFIGS << " configuration slots.\n";
     cout << " Calculation engine ready. Verify with: ./run.sh --test\n";
-    cout << " Quick estimate is active. Other screens are placeholders.\n";
+    cout << " Quick estimate and comparison are active. Other screens are placeholders.\n";
 
     int choice = -1;
 
@@ -562,7 +695,7 @@ int main(int argc, char* argv[]) {
                 runQuickEstimate(analysis);
                 break;
             case 2:
-                runComparison();
+                runComparison(analysis);
                 break;
             case 3:
                 runMonthlySimulation();
