@@ -3,7 +3,7 @@
 > **Who this is for:** every team member, especially anyone who has never written C++ before.
 > **What this is:** a living document. After every step, we add what we built, why we built it,
 > and how it works.
-> **Last updated:** 12 December 2026 — after Step 5.
+> **Last updated:** 12 December 2026 — after Step 6.
 
 **Course:** Fundamentals of Computer Programming  
 **Section:** BSAI-3A · **Submitted to:** Sahar Arshad  
@@ -20,13 +20,14 @@
 5. [Step 2 — build and run scripts](#5-step-2--build-and-run-scripts)
 6. [Step 4 — data structures and menu](#6-step-4--data-structures-and-menu)
 7. [Step 5 — calculation engine](#7-step-5--calculation-engine)
-8. [C++ words you will hear](#8-c-words-you-will-hear)
-9. [The mathematics — how we estimate solar energy](#9-the-mathematics--how-we-estimate-solar-energy)
-10. [How we check that the program is correct](#10-how-we-check-that-the-program-is-correct)
-11. [Progress log](#11-progress-log)
-12. [Questions friends and teachers may ask](#12-questions-friends-and-teachers-may-ask)
-13. [The one-minute team explanation](#13-the-one-minute-team-explanation)
-14. [What comes next](#14-what-comes-next)
+8. [Step 6 — quick estimate screen](#8-step-6--quick-estimate-screen)
+9. [C++ words you will hear](#9-c-words-you-will-hear)
+10. [The mathematics — how we estimate solar energy](#10-the-mathematics--how-we-estimate-solar-energy)
+11. [How we check that the program is correct](#11-how-we-check-that-the-program-is-correct)
+12. [Progress log](#12-progress-log)
+13. [Questions friends and teachers may ask](#13-questions-friends-and-teachers-may-ask)
+14. [The one-minute team explanation](#14-the-one-minute-team-explanation)
+15. [What comes next](#15-what-comes-next)
 
 ---
 
@@ -60,10 +61,10 @@ There are two planned interfaces:
 2. **Web application** — the same formulas in a visual browser interface, built after the console
    version is complete.
 
-**Current status:** the calculation engine is implemented and verified. It computes daily,
-monthly, and yearly energy from the city data, panel configuration, tilt, orientation, and
-performance ratio. The menu screens are still placeholders; Step 6 connects the first one to the
-engine. The quick formula reference is in [`docs/FORMULAS.md`](FORMULAS.md).
+**Current status:** the calculation engine is implemented and verified, and the **Quick Estimate**
+screen is fully working. It takes a city, panel wattage, panel count, tilt, and orientation, then
+shows daily, monthly-average, and yearly output. The remaining menu screens are placeholders for
+Steps 7–9. The quick formula reference is in [`docs/FORMULAS.md`](FORMULAS.md).
 
 ---
 
@@ -1199,8 +1200,8 @@ an automated check.
 
 ### 7.11 Why the self-test matters
 
-The menu screens are still placeholders. Without the self-test, we would have no way to know
-whether the engine is correct until Step 6 is finished.
+At the time of Step 5, the menu screens were still placeholders. Without the self-test, we would
+have no way to know whether the engine was correct until the screens were connected.
 
 The self-test gives us:
 
@@ -1222,7 +1223,236 @@ The self-test gives us:
 
 ---
 
-## 8. C++ words you will hear
+## 8. Step 6 — quick estimate screen
+
+**Date:** Saturday, 12 December 2026  
+**Goal:** connect the tested engine to the first real user interface.
+
+### 8.1 What the screen does
+
+```text
+Select one of 8 cities
+        │
+        ▼
+Enter panel watts, panel count, tilt, and orientation
+        │
+        ▼
+calculateResult() fills a Result
+        │
+        ▼
+Display daily, monthly average, and yearly kWh
+        │
+        ▼
+Save the result as the latest analysis
+```
+
+This is the first menu option that actually calculates and shows numbers.
+
+### 8.2 The `Analysis` struct
+
+The program now keeps a small memory of the latest calculation:
+
+```cpp
+struct Analysis {
+    Result results[MAX_CONFIGS];
+    int count;
+    CityProfile city;
+    bool valid;
+};
+```
+
+- `results` can hold up to 10 configurations for the comparison screen in Step 7.
+- `count` says how many slots are filled.
+- `city` remembers the selected location.
+- `valid` says whether a calculation has been performed yet.
+
+`main` creates one `Analysis` object and passes it to the quick estimate:
+
+```cpp
+Analysis analysis;
+analysis.count = 0;
+analysis.valid = false;
+...
+case 1: runQuickEstimate(analysis); break;
+```
+
+This avoids global variables. Later screens receive the same object by reference.
+
+### 8.3 The `formatDouble` helper
+
+```cpp
+string formatDouble(double value, int decimals) {
+    ostringstream output;
+    output << fixed << setprecision(decimals) << value;
+    return output.str();
+}
+```
+
+- `ostringstream` builds a string instead of printing immediately.
+- `fixed` and `setprecision` control the number of decimal places.
+- The function returns the formatted text.
+
+Why not just use `cout << fixed << setprecision(2)` everywhere? Because formatting flags stay active
+and can affect the next screen. This helper keeps each number independent.
+
+Examples:
+
+```cpp
+formatDouble(21.6934, 2)   // "21.69"
+formatDouble(5.5, 2)       // "5.50"
+formatDouble(550.0, 0)     // "550"
+```
+
+### 8.4 City selection
+
+```cpp
+int selectCity() {
+    for (int i = 0; i < NUM_CITIES; ++i) {
+        cout << "  " << (i + 1) << ". " << CITIES[i].name
+             << " ... " << CITIES[i].annualSun << " h/day\n";
+    }
+    return readInt(" Select city: ", 1, NUM_CITIES) - 1;
+}
+```
+
+The user sees numbers 1–8. The program subtracts 1 because C++ arrays start at index 0.
+
+The display includes latitude and the annual average sun hours, so the user can compare cities
+before choosing.
+
+### 8.5 Orientation selection
+
+```cpp
+int selectOrientation() {
+    for (int i = 0; i < NUM_ORIENTATIONS; ++i) {
+        cout << "  " << (i + 1) << ". " << ORIENTATION_NAMES[i]
+             << " factor " << ORIENTATION_FACTORS[i] << "\n";
+    }
+    return readInt(" Select orientation: ", 1, NUM_ORIENTATIONS) - 1;
+}
+```
+
+Again, the menu is 1-based and the array is 0-based. The `- 1` converts between them.
+
+### 8.6 Collecting the configuration
+
+The screen asks four values:
+
+| Input | Allowed range | Why |
+|---|---|---|
+| Panel wattage | 50–1000 W | covers small portable panels to large residential panels |
+| Panel count | 1–100 | prevents impossible systems |
+| Tilt | 0–90° | a panel cannot be tilted below flat or past vertical |
+| Orientation | 1–8 | eight compass directions |
+
+The values are stored in a `PanelConfig`:
+
+```cpp
+PanelConfig config;
+config.name = "Quick estimate";
+config.panelWatts = panelWatts;
+config.panelCount = panelCount;
+config.tilt = tilt;
+config.orientationIndex = orientationIndex;
+```
+
+Then one engine call does all the mathematics:
+
+```cpp
+Result result;
+calculateResult(result, config, city);
+```
+
+### 8.7 Saving the result
+
+```cpp
+analysis.city = city;
+analysis.results[0] = result;
+analysis.count = 1;
+analysis.valid = true;
+```
+
+This is important for later steps:
+
+- Step 7 can compare this result with new configurations.
+- Step 8 can reuse the city and configuration for monthly tables and tilt optimization.
+- Step 9 can save the analysis to a report file.
+
+### 8.8 Reading the output
+
+Example for Islamabad, 550 W × 10, 34°, South:
+
+```text
+==============================================================================
+ QUICK ESTIMATE RESULT
+==============================================================================
+ City             : Islamabad
+ Latitude         : 33.68 degrees
+ Sun hours        : 4.64 h/day (annual average, weather included)
+------------------------------------------------------------------------------
+ Panels           : 550 W x 10
+ System size      : 5.50 kW
+ Tilt             : 34.0 degrees (factor 1.00)
+ Orientation      : South (factor 1.00)
+ Performance      : 85.00 %
+------------------------------------------------------------------------------
+ Daily output     : 21.69 kWh/day
+ Monthly average  : 660.52 kWh/month
+ Yearly output    : 7926.30 kWh/year
+==============================================================================
+```
+
+`Monthly average` is the yearly total divided by 12. It is not a real month; the exact monthly
+table is added in Step 8.
+
+### 8.9 Why there is no weather question yet
+
+The selected city profile already comes from real radiation data, which includes clouds, haze, and
+rain. Asking for weather again in city mode would count the same loss twice.
+
+Manual sunlight hours with a weather factor will be added as a separate mode later.
+
+### 8.10 Test results
+
+The quick estimate was tested with the same vectors as the engine self-test.
+
+**Test 1 — Islamabad, 550 W × 10, 34°, South:**
+
+```text
+Daily  : 21.69 kWh
+Yearly : 7926.30 kWh
+Performance : 85.00 %
+```
+
+**Test 2 — same system, 0° flat, South:**
+
+```text
+Tilt factor : 0.83
+Daily       : 18.05 kWh
+Yearly      : 6595.61 kWh
+Performance : 70.73 %
+```
+
+**Test 3 — invalid inputs:**
+
+- City `9` was rejected with “enter a number between 1 and 8”.
+- Panel wattage `2000` was rejected with “enter a value between 50 and 1000”.
+- Valid values were then accepted, and the result was correct.
+- Pressing Enter returned to the menu cleanly.
+- Build completed with **zero warnings**.
+
+### 8.11 What we learned
+
+- How to connect a calculation engine to a user interface.
+- Why array indexes are one less than menu numbers.
+- How to store and reuse the latest result with a struct.
+- Why formatting helpers prevent output bugs.
+- How range validation protects the calculation from impossible values.
+- Why city-profile mode does not ask for weather separately.
+
+---
+
+## 9. C++ words you will hear
 
 | Word | Simple meaning |
 |---|---|
@@ -1263,12 +1493,12 @@ These will appear in the next steps.
 
 ---
 
-## 9. The mathematics — how we estimate solar energy
+## 10. The mathematics — how we estimate solar energy
 
 This section explains where each formula comes from. Read it slowly; every symbol is defined.
 A shorter quick-reference version is available in [`FORMULAS.md`](FORMULAS.md).
 
-### 9.1 Units first
+### 10.1 Units first
 
 Solar calculations mix several units. Confusing them is the most common mistake.
 
@@ -1291,7 +1521,7 @@ energy (kWh) = power (kW) × time (hours)
 
 That is why the daily formula multiplies **kW** by **hours**.
 
-### 9.2 System size
+### 10.2 System size
 
 First we convert the panel setup into kilowatts:
 
@@ -1313,7 +1543,7 @@ This is the **rated** size. It is the maximum under Standard Test Conditions: 1,
 sunlight and 25 °C panel temperature. Real conditions are usually different, which is why we apply
 correction factors.
 
-### 9.3 Peak sun hours
+### 10.3 Peak sun hours
 
 The sun does not shine at a constant 1,000 W/m² all day. It rises, strengthens, and sets. To make
 the math simple, we convert the whole day's sunlight into **equivalent full-sun hours**:
@@ -1352,7 +1582,7 @@ For Islamabad, the average is about 16.7 MJ/m²/day:
 
 This is why the city profile for Islamabad says **4.64 h/day**.
 
-### 9.4 Tilt factor — and how we made the formula
+### 10.4 Tilt factor — and how we made the formula
 
 A panel produces the most when sunlight hits it as directly as possible.
 
@@ -1419,7 +1649,7 @@ is lower, so a steeper panel is better.
 the year, the time of day, and the sun's east-to-west path. Our model is good for comparing
 configurations, not for a professional site survey.
 
-### 9.5 Orientation factor
+### 10.5 Orientation factor
 
 The compass direction also matters. In Pakistan, south-facing panels receive the most annual
 sunlight because the sun spends most of its time in the southern part of the sky.
@@ -1440,7 +1670,7 @@ We use these rule-of-thumb factors:
 These numbers are **engineering approximations**, not exact physics. They can be adjusted if we
 find better local data. Their purpose is to rank configurations sensibly.
 
-### 9.6 Weather factor
+### 10.6 Weather factor
 
 Weather affects output: clouds block sunlight, rain reduces it further, and haze or smog scatters
 light.
@@ -1468,7 +1698,7 @@ city profile mode   → weather is already inside the sun-hour data → do not a
 manual mode         → user gives clear-sky hours → apply the weather factor
 ```
 
-### 9.7 Performance ratio (system derate)
+### 10.7 Performance ratio (system derate)
 
 No real solar system delivers 100% of its rated power. Energy is lost in several places:
 
@@ -1504,7 +1734,7 @@ PR = 0.85
 That means we expect the system to deliver **85%** of its ideal output. The user can change this
 later through inverter and loss inputs.
 
-### 9.8 The daily energy formula
+### 10.8 The daily energy formula
 
 Now we combine everything:
 
@@ -1542,7 +1772,7 @@ daily kWh = 5.5 × 4.64 × 1.00 × 1.00 × 0.85
 
 So this system should produce about **21.7 kWh per day** on an average day.
 
-### 9.9 Monthly and yearly energy
+### 10.9 Monthly and yearly energy
 
 A year is not 365 identical days. Each month has different sun hours and a different number of
 days. So we calculate each month separately:
@@ -1595,7 +1825,7 @@ This is close to the 21.69 estimate from the annual average sun hours. The small
 because months have different lengths and different sunlight. Using the monthly table is more
 accurate.
 
-### 9.10 Performance ratio check
+### 10.10 Performance ratio check
 
 The performance ratio tells us what fraction of the ideal output we actually got:
 
@@ -1614,7 +1844,7 @@ ratio = 21.69 / 25.52 = 0.85 = 85%
 This matches our chosen PR, which is a good sanity check. If the number came out above 100%, we
 would know there is a bug (or double counting).
 
-### 9.11 Comparing configurations
+### 10.11 Comparing configurations
 
 To find the best setup, we do the same calculation for each configuration and compare the annual
 results.
@@ -1648,7 +1878,7 @@ What this table teaches:
 - The “best” configuration is the one with the highest annual kWh, not necessarily the cheapest.
   Cost and payback can be added as extra comparison columns.
 
-### 9.12 Money and environmental formulas (planned optional features)
+### 10.12 Money and environmental formulas (planned optional features)
 
 These are not part of the first working version, but they are useful for the final demo.
 
@@ -1742,7 +1972,7 @@ inverter kW = peak load in watts × 1.25 / 1,000
 
 The **1.25** is a safety margin for surge currents when appliances start.
 
-### 9.13 What the model ignores
+### 10.13 What the model ignores
 
 We must be honest about limitations:
 
@@ -1759,7 +1989,7 @@ The tool is for **learning and comparing options**, not for signing a installati
 
 ---
 
-## 10. How we check that the program is correct
+## 11. How we check that the program is correct
 
 We do not trust a program just because it runs. We compare it with hand calculations.
 
@@ -1816,7 +2046,7 @@ problem.
 
 ---
 
-## 11. Progress log
+## 12. Progress log
 
 ### Done
 
@@ -1851,9 +2081,15 @@ problem.
   - Added the `./run.sh --test` self-test mode.
   - All three parity vectors passed with **zero warnings**.
 
+- [x] **Step 6 — Quick estimate screen**
+  - Added city and orientation selection menus.
+  - Added panel wattage, panel count, and tilt inputs with range validation.
+  - Connected the screen to `calculateResult`.
+  - Stored the latest result in an `Analysis` object for later steps.
+  - Verified exact parity values and invalid-input handling.
+
 ### Next
 
-- [ ] **Step 6 — Quick estimate screen**
 - [ ] **Step 7 — Configuration comparison and best setup**
 - [ ] **Step 8 — Monthly simulation and tilt optimizer**
 - [ ] **Step 9 — Reports, help, and demo mode**
@@ -1865,7 +2101,7 @@ This log gets updated after every working session. If a step is not checked, it 
 
 ---
 
-## 12. Questions friends and teachers may ask
+## 13. Questions friends and teachers may ask
 
 ### “Why C++? Why not Python?”
 
@@ -1929,7 +2165,7 @@ You do not need to memorise every line of code, but you should understand why ea
 
 ---
 
-## 13. The one-minute team explanation
+## 14. The one-minute team explanation
 
 If someone asks what our project does, say this:
 
@@ -1944,17 +2180,18 @@ That is the project in under a minute.
 
 ---
 
-## 14. What comes next
+## 15. What comes next
 
-**Step 5 is complete.** We now have:
+**Step 6 is complete.** We now have:
 
-- All the data structures and city data from Step 4.
-- A working calculation engine with tilt, orientation, weather, daily, monthly, and yearly functions.
-- A verified self-test mode: `./run.sh --test`.
-- Three passing parity vectors that the web app must match later.
+- A working **Quick Estimate** screen.
+- City and orientation menus with all eight options.
+- Validated panel wattage, panel count, and tilt inputs.
+- Daily, monthly-average, and yearly results displayed on screen.
+- The latest result saved in an `Analysis` object for later steps.
 
-**Step 6** connects the engine to the Quick Estimate screen: choose a city, enter the panel
-configuration, and display the daily, monthly, and yearly results.
+**Step 7** adds configuration comparison: calculate several panel setups, sort them by yearly
+output, and highlight the best one.
 
 Every time we finish a step, this guide gets a new entry in the progress log, and the relevant
 section is expanded with the code we actually wrote.

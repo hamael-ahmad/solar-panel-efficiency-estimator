@@ -16,13 +16,12 @@ reference, see [`docs/FORMULAS.md`](docs/FORMULAS.md).
 
 ## Status
 
-**Steps 1–5 complete — data structures, city data, a working menu, and a verified
-calculation engine.**
+**Steps 1–6 complete — the Quick Estimate screen is working.**
 
 The program loads **8 city profiles, 8 orientations, and 5 weather presets**, and the
-engine now calculates daily, monthly, and yearly energy using the tilt, orientation,
-and performance factors. Run `./run.sh --test` to verify the three hand-checked parity
-vectors. The feature screens are filled in from Step 6 onward.
+calculation engine is verified with `./run.sh --test`. Menu option **1 — Quick Estimate**
+now asks for a city and panel configuration, then shows daily, monthly-average, and
+yearly output. The remaining menu options are placeholders for Steps 7–9.
 
 ---
 
@@ -62,6 +61,9 @@ Monthly peak sun hours come from the Open-Meteo Historical Weather API (2025).
 | 8 | Formulas, assumptions, and help |
 | 9 | Demo mode for the viva |
 | 0 | Exit |
+
+Menu option **1** is fully working. Options 2–9 are placeholders until their step is
+implemented.
 
 ---
 

@@ -27,6 +27,7 @@
 #include <string>
 #include <limits>
 #include <cmath>
+#include <sstream>
 
 using namespace std;
 
@@ -34,7 +35,7 @@ using namespace std;
 // Constants
 // ---------------------------------------------------------------------------
 const string PROJECT_TITLE = "SOLAR PANEL EFFICIENCY ESTIMATOR";
-const string PROJECT_VERSION = "v0.3 - Calculation Engine";
+const string PROJECT_VERSION = "v0.4 - Quick Estimate";
 const int LINE_WIDTH = 78;
 
 const int NUM_MONTHS = 12;
@@ -74,6 +75,14 @@ struct Result {
     double monthlyKWh[NUM_MONTHS];
     double annualKWh;
     double performance;              // percentage, for example 85.0
+};
+
+// The most recent analysis. Later steps add more configurations to it.
+struct Analysis {
+    Result results[MAX_CONFIGS];
+    int count;
+    CityProfile city;
+    bool valid;
 };
 
 // ---------------------------------------------------------------------------
@@ -138,6 +147,12 @@ void printCentered(const string& text) {
         padding = 0;
     }
     cout << string(padding, ' ') << text << '\n';
+}
+
+string formatDouble(double value, int decimals) {
+    ostringstream output;
+    output << fixed << setprecision(decimals) << value;
+    return output.str();
 }
 
 void printBanner() {
@@ -322,13 +337,96 @@ void showPlaceholder(const string& title, const string& plannedStep) {
     printLine();
 
     cout << "\n This feature is planned for " << plannedStep << ".\n";
-    cout << " Step 4 prepared the data structures, city data, and menu only.\n";
+    cout << " The data structures and calculation engine are already in place.\n";
 
     waitForEnter();
 }
 
-void runQuickEstimate() {
-    showPlaceholder("QUICK ESTIMATE", "Step 6");
+int selectCity() {
+    cout << " Available cities:\n";
+
+    for (int i = 0; i < NUM_CITIES; ++i) {
+        cout << "  " << (i + 1) << ". "
+             << left << setw(12) << CITIES[i].name << right
+             << " latitude " << formatDouble(CITIES[i].latitude, 2)
+             << "   average " << formatDouble(CITIES[i].annualSun, 2)
+             << " h/day\n";
+    }
+
+    return readInt(" Select city: ", 1, NUM_CITIES) - 1;
+}
+
+int selectOrientation() {
+    cout << "\n Panel orientation:\n";
+
+    for (int i = 0; i < NUM_ORIENTATIONS; ++i) {
+        cout << "  " << (i + 1) << ". "
+             << left << setw(12) << ORIENTATION_NAMES[i] << right
+             << " factor " << formatDouble(ORIENTATION_FACTORS[i], 2) << "\n";
+    }
+
+    return readInt(" Select orientation: ", 1, NUM_ORIENTATIONS) - 1;
+}
+
+void runQuickEstimate(Analysis& analysis) {
+    printLine();
+    cout << " QUICK ESTIMATE\n";
+    printLine();
+    cout << " Choose a city, then enter the panel configuration.\n\n";
+
+    int cityIndex = selectCity();
+    const CityProfile& city = CITIES[cityIndex];
+
+    cout << '\n';
+    double panelWatts = readDouble(" Panel wattage (W, 50-1000): ", 50.0, 1000.0);
+    int panelCount = readInt(" Number of panels (1-100): ", 1, 100);
+    double tilt = readDouble(" Tilt angle (0-90 degrees): ", 0.0, 90.0);
+    int orientationIndex = selectOrientation();
+
+    PanelConfig config;
+    config.name = "Quick estimate";
+    config.panelWatts = panelWatts;
+    config.panelCount = panelCount;
+    config.tilt = tilt;
+    config.orientationIndex = orientationIndex;
+
+    Result result;
+    calculateResult(result, config, city);
+
+    analysis.city = city;
+    analysis.results[0] = result;
+    analysis.count = 1;
+    analysis.valid = true;
+
+    cout << '\n';
+    printLine();
+    cout << " QUICK ESTIMATE RESULT\n";
+    printLine();
+    cout << " City             : " << city.name << '\n';
+    cout << " Latitude         : " << formatDouble(city.latitude, 2) << " degrees\n";
+    cout << " Sun hours        : " << formatDouble(city.annualSun, 2)
+         << " h/day (annual average, weather included)\n";
+    printLine('-');
+    cout << " Panels           : " << formatDouble(config.panelWatts, 0)
+         << " W x " << config.panelCount << '\n';
+    cout << " System size      : " << formatDouble(systemSizeKW(config), 2) << " kW\n";
+    cout << " Tilt             : " << formatDouble(config.tilt, 1)
+         << " degrees (factor "
+         << formatDouble(tiltFactorFor(config.tilt, city.latitude), 2) << ")\n";
+    cout << " Orientation      : " << ORIENTATION_NAMES[config.orientationIndex]
+         << " (factor "
+         << formatDouble(orientationFactorFor(config.orientationIndex), 2) << ")\n";
+    cout << " Performance      : " << formatDouble(result.performance, 2) << " %\n";
+    printLine('-');
+    cout << " Daily output     : " << formatDouble(result.dailyKWh, 2) << " kWh/day\n";
+    cout << " Monthly average  : " << formatDouble(result.annualKWh / 12.0, 2)
+         << " kWh/month\n";
+    cout << " Yearly output    : " << formatDouble(result.annualKWh, 2) << " kWh/year\n";
+    printLine();
+    cout << " Result saved as the latest analysis.\n";
+    cout << " Monthly details and tilt optimization are in later menu options.\n";
+
+    waitForEnter();
 }
 
 void runComparison() {
@@ -440,6 +538,10 @@ int main(int argc, char* argv[]) {
         return runEngineTests();
     }
 
+    Analysis analysis;
+    analysis.count = 0;
+    analysis.valid = false;
+
     printBanner();
 
     cout << "\n Data loaded: " << NUM_CITIES << " cities, "
@@ -447,6 +549,7 @@ int main(int argc, char* argv[]) {
          << NUM_WEATHER << " weather presets, "
          << MAX_CONFIGS << " configuration slots.\n";
     cout << " Calculation engine ready. Verify with: ./run.sh --test\n";
+    cout << " Quick estimate is active. Other screens are placeholders.\n";
 
     int choice = -1;
 
@@ -456,7 +559,7 @@ int main(int argc, char* argv[]) {
 
         switch (choice) {
             case 1:
-                runQuickEstimate();
+                runQuickEstimate(analysis);
                 break;
             case 2:
                 runComparison();
