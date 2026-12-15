@@ -4,7 +4,7 @@
 **Course:** Fundamentals of Computer Programming — Semester Project  
 **Section:** BSAI-3A · **Submitted to:** Sahar Arshad  
 **Team:** Hamail Ahmad (585160), Manahil Fatima (593296), Zaib Fatima (612199)  
-**Tested:** 12 December 2026
+**Tested:** 12–16 December 2026
 
 **Test environment:**
 
@@ -265,36 +265,41 @@ while keeping the monthly breakdown.
 
 **Result:** PASS
 
-### Test 11 — Weather CSV export
+### Test 11 — Weather CSV export (all cities)
 
-**Action:** Run the demo, then menu 7 → option 2.
+**Action:** Choose menu 7 → option 2 before any calculation.
 
-**Expected:** `weather_monthly.csv` with the city name, latitude, and 12 monthly values.
+**Expected:** `weather_monthly.csv` containing all 8 cities × 12 months = 96 data rows and
+the 11-column header.
 
 **Actual:**
 
 ```text
-name,Islamabad
-latitude,33.6844
-1,3.01
-2,3.59
-3,4.94
-4,6.05
-5,6.08
-6,6.15
-7,5.23
-8,5.26
-9,5.10
-10,4.28
-11,3.45
-12,2.57
+ WEATHER DATA EXPORTED
+==============================================================================
+ File   : weather_monthly.csv
+ Cities : 8
+ Rows   : 96 (cities x months)
+ Data   : peak sun hours, radiation, temperature, sunshine, cloud cover
 ```
+
+The first rows of the file:
+
+```text
+city,latitude,longitude,month,peak_sun_hours,radiation_mj_m2_day,avg_temp_c,avg_sunshine_hours,avg_cloud_cover,period,source
+Karachi,24.8607,67.01040,1,4.51,16.24,19.7,10.18,7.5,2025,Open-Meteo Historical Weather API
+Karachi,24.8607,67.01040,2,5.04,18.14,23.1,10.05,33.5,2025,Open-Meteo Historical Weather API
+Karachi,24.8607,67.01040,3,6.36,22.90,26.3,11.06,12.8,2025,Open-Meteo Historical Weather API
+```
+
+File check: 97 lines (1 header + 96 rows), all 8 cities, 12 months each.
 
 **Result:** PASS
 
 ### Test 12 — Weather CSV import round-trip
 
-**Action:** Import the exported file, then run a quick estimate using city 9.
+**Action:** Menu 7 → option 1. The program listed 8 cities. Choose city 3 (Islamabad).
+Then run a quick estimate using city 9.
 
 **Expected:** Import succeeds; city 9 appears as `Islamabad (imported)`; calculation matches
 the built-in city.
@@ -302,10 +307,28 @@ the built-in city.
 **Actual:**
 
 ```text
+ Cities found in weather_monthly.csv:
+  1. Karachi        lat 24.86   avg 5.38 h/day
+  2. Lahore         lat 31.52   avg 4.61 h/day
+  3. Islamabad      lat 33.68   avg 4.64 h/day
+  4. Quetta         lat 30.18   avg 6.04 h/day
+  5. Peshawar       lat 34.02   avg 4.56 h/day
+  6. Bagh (AJK)     lat 33.98   avg 4.64 h/day
+  7. Multan         lat 30.20   avg 4.93 h/day
+  8. Faisalabad     lat 31.42   avg 4.73 h/day
+ Select city to import: 3
+
  Imported successfully.
- Name     : Islamabad (imported)
- Average  : 4.64 h/day
- 9. Islamabad (imported) latitude 33.68   average 4.64 h/day
+ Name      : Islamabad (imported)
+ Latitude  : 33.6844 degrees
+ Longitude : 73.04329 degrees
+ Average   : 4.64 h/day
+ Monthly   : 3.01 3.59 4.94 6.05 6.08 6.15 5.23 5.26 5.10 4.28 3.45 2.57
+```
+
+Quick estimate using city 9:
+
+```text
  City             : Islamabad (imported)
  Yearly output    : 7926.30 kWh/year
 ```
@@ -314,34 +337,38 @@ the built-in city.
 
 ### Test 13 — Invalid weather CSV
 
-**Action:** Import a file with latitude `999` and only two months.
+**Action:** Import a file with latitude `999` and only two months for the same city.
+Also test a file whose header lacks the required columns.
 
 **Expected:** Rejected with a clear validation message.
 
 **Actual:**
 
 ```text
- The file is incomplete or invalid.
- It must contain a latitude and all 12 months (1-12).
- Each sun-hour value must be between 0 and 24.
+ No complete city was found in weather_monthly.csv.
+ Each city needs a latitude and all 12 months.
+```
+
+Missing-column header test:
+
+```text
+ The CSV header is missing required columns.
+ Required: city, latitude, month, peak_sun_hours.
 ```
 
 The good `weather_monthly.csv` was restored afterwards.
 
 **Result:** PASS
 
-### Test 14 — Weather export with no analysis
+### Test 14 — Weather export without prior analysis
 
-**Action:** Choose menu 7 → export before any calculation.
+**Action:** Choose menu 7 → option 2 before any calculation.
 
-**Expected:** Helpful message, no crash.
+**Expected:** Export works because it writes the built-in 8-city dataset and does not need
+a saved analysis.
 
-**Actual:**
-
-```text
- NO ANALYSIS AVAILABLE
- Run Quick Estimate (menu 1) or Compare Configurations (menu 2) first.
-```
+**Actual:** Export completed successfully with 8 cities and 96 rows. No “NO ANALYSIS”
+message appeared.
 
 **Result:** PASS
 
@@ -397,10 +424,10 @@ returned to the main menu.
 | 10 | Tilt optimizer | PASS |
 | 11 | Orientation comparison | PASS |
 | 12 | Save report | PASS |
-| 13 | Weather CSV export | PASS |
+| 13 | Weather CSV export (8 cities, 96 rows) | PASS |
 | 14 | Weather CSV import round-trip | PASS |
 | 15 | Invalid CSV rejection | PASS |
-| 16 | Weather export without analysis | PASS |
+| 16 | Weather export without prior analysis | PASS |
 | 17 | Help screen | PASS |
 | 18 | Demo mode | PASS |
 | 19 | No-analysis handling | PASS |
@@ -445,6 +472,6 @@ The 25% checkpoint package is a ZIP file containing:
 - `README.md`, `TESTING.md`, and `sample_run.txt`,
 - the full explanation guide and formula reference,
 - the six screenshots,
-- the example `weather_monthly.csv`.
+- `weather_monthly.csv` — the full 8-city monthly weather dataset (96 rows × 11 columns).
 
 The compiled binary, `.git` folder, and generated report files are not included in the ZIP.

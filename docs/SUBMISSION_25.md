@@ -3,9 +3,9 @@
 **Course:** Fundamentals of Computer Programming — Semester Project  
 **Section:** BSAI-3A · **Submitted to:** Sahar Arshad  
 **Team:** Hamail Ahmad (585160), Manahil Fatima (593296), Zaib Fatima (612199)  
-**Submission date:** 15 December 2026  
+**Submission date:** 16 December 2026  
 **Checkpoint deadline:** 16 December 2026  
-**Prepared ZIP:** `FoCP-Solar-Panel-Efficiency-Estimator_25percent_20261215.zip`
+**Prepared ZIP:** `FoCP-Solar-Panel-Efficiency-Estimator_25percent_20261216.zip`
 
 ---
 
@@ -79,7 +79,7 @@ run.sh                       run script
 README.md                    project overview and instructions
 TESTING.md                   full test report with actual results
 sample_run.txt               complete scripted demo session
-weather_monthly.csv          example import/export data
+weather_monthly.csv          full 8-city monthly weather dataset (96 rows x 11 columns)
 docs/
   EXPLANATION.md             beginner-friendly guide to every step and formula
   FORMULAS.md                concise formula reference
@@ -103,7 +103,7 @@ The compiled binary, `.git` folder, generated reports, and temporary files are n
    - Flat tilt → **18.05 kWh/day**, **6,595.61 kWh/year**.
    - East-facing → **17.35 kWh/day**, **6,341.04 kWh/year**.
 5. A saved report file after menu 6.
-6. A working weather CSV round-trip.
+6. A working 96-row, 8-city weather CSV export and import round-trip.
 7. The one-key demo ranking `Large 700W x 6` first.
 
 ---

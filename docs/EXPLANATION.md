@@ -3,7 +3,7 @@
 > **Who this is for:** every team member, especially anyone who has never written C++ before.
 > **What this is:** a living document. After every step, we add what we built, why we built it,
 > and how it works.
-> **Last updated:** 12 December 2026 — after Step 10.
+> **Last updated:** 16 December 2026 — after the all-cities weather dataset update.
 
 **Course:** Fundamentals of Computer Programming  
 **Section:** BSAI-3A · **Submitted to:** Sahar Arshad  
@@ -67,6 +67,8 @@ There are two planned interfaces:
 **Current status:** the console application is **feature-complete, fully tested, and packaged
 (v1.0)** for the 25% checkpoint. All nine menu options work, the automated engine test passes
 3 of 3, the test report contains 19 passing checks, and six terminal screenshots are included.
+`weather_monthly.csv` now contains the full **8 cities × 12 months = 96-row** dataset with
+temperature, sunshine, and cloud cover, and menu 7 imports a chosen city or exports all eight.
 The next milestone is the web application. The quick formula reference is in
 [`docs/FORMULAS.md`](FORMULAS.md).
 
@@ -2010,67 +2012,115 @@ Two formats are used:
 %d %b %Y %H:%M:%S → 12 Dec 2026 22:29:08  (readable report header)
 ```
 
-### 11.3 Exporting weather data
+### 11.3 Exporting weather data (all 8 cities)
 
-Menu 7 exports the current city to `weather_monthly.csv`:
+Menu 7 option 2 writes **all eight built-in cities** to `weather_monthly.csv`. The file has
+one row per city per month: `8 × 12 = 96` data rows plus the header.
 
 ```text
-name,Islamabad
-latitude,33.6844
-1,3.01
-2,3.59
-3,4.94
-4,6.05
-5,6.08
-6,6.15
-7,5.23
-8,5.26
-9,5.10
-10,4.28
-11,3.45
-12,2.57
+city,latitude,longitude,month,peak_sun_hours,radiation_mj_m2_day,avg_temp_c,avg_sunshine_hours,avg_cloud_cover,period,source
+Karachi,24.8607,67.01040,1,4.51,16.24,19.7,10.18,7.5,2025,Open-Meteo Historical Weather API
+Karachi,24.8607,67.01040,2,5.04,18.14,23.1,10.05,33.5,2025,Open-Meteo Historical Weather API
+...
+Faisalabad,31.4155,73.08969,12,2.85,10.26,15.9,8.44,47.1,2025,Open-Meteo Historical Weather API
 ```
+
+To support the extra columns, the program stores a parallel climate structure:
+
+```cpp
+struct CityClimate {
+    double longitude;
+    double monthlyTemp[NUM_MONTHS];
+    double monthlySunshine[NUM_MONTHS];
+    double monthlyCloud[NUM_MONTHS];
+};
+```
+
+`CITY_CLIMATE[NUM_CITIES]` has the same order as `CITIES`:
+
+```text
+index 0 = Karachi, index 1 = Lahore, ... index 7 = Faisalabad
+```
+
+The calculations still use `CITIES` only. The extra columns are reference data for the CSV and
+for future web charts.
+
+Export formatting:
+
+- latitude: 4 decimals
+- longitude: 5 decimals
+- peak sun hours and radiation: 2 decimals
+- temperature and cloud cover: 1 decimal
+- sunshine hours: 2 decimals
+- period: 2025
+- source: Open-Meteo Historical Weather API
 
 Why this format?
 
-- It is simple enough to read in any spreadsheet.
-- The console can import it again.
-- The future web app can download the same format.
-- The latitude is written with four decimals; sun hours with two.
+- One row per city-month is easy to open in Excel or Google Sheets.
+- The console can import any city from it again.
+- The future web app can read or download the same table.
+- It holds **96 rows × 11 columns** of real data, not invented numbers.
+- `radiation_mj_m2_day` is `peak_sun_hours × 3.6` because `1 kWh = 3.6 MJ`.
 
 ### 11.4 Importing weather data
 
-The import reads the file one line at a time:
+The importer reads the table header first and maps each column name to its position:
 
 ```cpp
-while (getline(file, line)) {
-    line = trim(line);
-    size_t comma = line.find(',');
-    string key = trim(line.substr(0, comma));
-    string value = trim(line.substr(comma + 1));
-    // name, latitude, or month number
-}
+int cityCol  = findCsvColumn(headers, headerCount, "city");
+int latCol   = findCsvColumn(headers, headerCount, "latitude");
+int monthCol = findCsvColumn(headers, headerCount, "month");
+int sunCol   = findCsvColumn(headers, headerCount, "peak_sun_hours");
 ```
 
-`trim` removes spaces, tabs, and Windows carriage returns.
+`splitCsvLine` splits a line at commas into a fixed array of fields. `trim` removes spaces, tabs,
+and Windows carriage returns.
 
-The importer accepts:
-
-- `name` — optional display name,
-- `latitude` — required, between −90 and 90,
-- `1` to `12` — the monthly sun hours, each between 0 and 24.
-
-It tracks which months have been seen:
+Each data row is grouped into a temporary record:
 
 ```cpp
-bool monthsSet[NUM_MONTHS] = {false};
+struct CsvCityRecord {
+    CityProfile profile;
+    CityClimate climate;
+    bool monthsSet[NUM_MONTHS];
+    int monthsFound;
+    bool hasLatitude;
+    bool hasLongitude;
+};
 ```
 
-The file is accepted only when the latitude and all twelve months are present.
+Required columns:
 
-The average is calculated and the imported profile appears as **city 9** in the
-city-selection menus. If its name matches a built-in city, `(imported)` is appended so the two
-are easy to tell apart.
+- `city` — name of the city,
+- `latitude` — between −90 and 90,
+- `month` — 1 to 12,
+- `peak_sun_hours` — between 0 and 24.
+
+Optional columns:
+
+- `longitude`,
+- `avg_temp_c`,
+- `avg_sunshine_hours`,
+- `avg_cloud_cover`.
+
+Rows with invalid numbers are skipped. A city is accepted only when it has a valid latitude and
+all twelve months.
+
+The program lists every complete city found in the file:
+
+```text
+ Cities found in weather_monthly.csv:
+  1. Karachi        lat 24.86   avg 5.38 h/day
+  2. Lahore         lat 31.52   avg 4.61 h/day
+  3. Islamabad      lat 33.68   avg 4.64 h/day
+  ...
+  8. Faisalabad     lat 31.42   avg 4.73 h/day
+ Select city to import:
+```
+
+The chosen city's average is calculated from its 12 monthly values. It appears as **city 9** in
+the city-selection menus. If its name matches a built-in city, `(imported)` is appended.
 
 ### 11.5 The weather sub-menu
 
@@ -2078,12 +2128,13 @@ Menu 7 opens its own small menu:
 
 ```text
  WEATHER DATA
-  1. Import weather_monthly.csv
-  2. Export current city data
+  1. Import a city from weather_monthly.csv
+  2. Export all 8 cities to weather_monthly.csv
   0. Back to main menu
 ```
 
-Import works without an existing analysis. Export needs a city, so it uses the latest analysis.
+Both import and export work without an existing analysis, because the dataset contains all eight
+built-in cities.
 
 ### 11.6 The help screen
 
@@ -2127,12 +2178,19 @@ result immediately. This is the fastest way to demonstrate the whole project.
   the full monthly table, the comparison table, and notes.
 - The report was readable as plain text.
 
-**Weather CSV:**
+**Weather CSV (all-cities dataset):**
 
-- Export produced `weather_monthly.csv` with `latitude,33.6844` and all 12 months.
-- Import accepted the file and reported the average sun hours.
-- The imported profile appeared as city 9: `Islamabad (imported)`.
+- Export wrote `weather_monthly.csv` with **8 cities, 96 data rows, and 11 columns**
+  (97 lines including the header).
+- The file matched the generated Open-Meteo dataset (ignoring line endings).
+- Import found all 8 cities and listed them for selection.
+- Selecting Islamabad imported `Islamabad (imported)` with latitude 33.6844 and longitude 73.04329.
 - A quick estimate using city 9 produced **7,926.30 kWh/year**, matching the built-in city.
+- An invalid file (bad latitude, missing months) was rejected with
+  “No complete city was found”.
+- A file with missing header columns was rejected with
+  “The CSV header is missing required columns”.
+- Export worked before any calculation because it writes the built-in 8-city dataset.
 
 **Help and demo:**
 
@@ -2819,6 +2877,8 @@ problem.
   - Captured the complete scripted session as `sample_run.txt`.
   - Created six terminal screenshots with real program output.
   - Added the 3-minute viva script and 25% package notes.
+  - Expanded `weather_monthly.csv` to 96 rows (8 cities × 12 months) with temperature,
+    sunshine hours, and cloud cover; updated the menu 7 importer/exporter and help screen.
   - Verified the final build and packaged the ZIP.
 
 ### Next
@@ -2918,7 +2978,8 @@ That is the project in under a minute.
 - Test report with 19 passing checks.
 - Six real terminal screenshots and a complete sample run.
 - 3-minute viva script and 25% package notes.
-- ZIP package prepared for the 15 December checkpoint.
+- Full 96-row, 8-city weather dataset with working multi-city import/export.
+- ZIP package prepared for the 16 December deadline.
 
 **Phase 4 — Web application** is next. It will use the same formulas, the same test values, and the
 same `weather_monthly.csv` format as the console.

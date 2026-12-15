@@ -164,15 +164,17 @@ Choose:
 Show the sub-menu:
 
 ```text
-1. Import weather_monthly.csv
-2. Export current city data
+1. Import a city from weather_monthly.csv
+2. Export all 8 cities to weather_monthly.csv
 0. Back to main menu
 ```
 
 Say:
 
-> “The console can export its city data and import it again. The imported profile appears as a
-> ninth city. The same CSV format will be used by the web version.”
+> “weather_monthly.csv stores all eight cities for all twelve months — 96 rows with sun hours,
+> temperature, sunshine hours, and cloud cover. Export writes all eight cities. Import lists them
+> and adds the selected city as a ninth option in the city menus. The same file format will be
+> used by the web version.”
 
 Choose `0` to return.
 

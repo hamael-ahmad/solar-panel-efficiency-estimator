@@ -75,7 +75,7 @@ FoCP-Solar-Panel-Efficiency-Estimator/
 ├── solar_estimator          Compiled binary (ignored by Git)
 ├── build.sh                 Compile with one command
 ├── run.sh                   Run with one command
-├── weather_monthly.csv      Example weather data (import/export format)
+├── weather_monthly.csv      Full 8-city monthly weather dataset (96 rows)
 ├── README.md
 ├── TESTING.md               Full test report with actual results
 ├── sample_run.txt           Complete scripted demo session
@@ -131,9 +131,27 @@ returns exit code `0` only when all three pass.
 ### Reports and weather data
 
 - **Menu 6** saves a timestamped report, for example `solar_report_20261212_222908.txt`.
-- **Menu 7** imports or exports `weather_monthly.csv`.
-- The repository includes an example `weather_monthly.csv` with Islamabad's data.
+- **Menu 7** imports a chosen city from `weather_monthly.csv` and exports all 8 built-in cities.
+- `weather_monthly.csv` contains **96 rows** (8 cities × 12 months) for 2025 with peak sun
+  hours, radiation, temperature, sunshine hours, and cloud cover.
 - Imported weather appears as a ninth city in the city-selection menus.
+
+### Weather dataset (`weather_monthly.csv`)
+
+```text
+city, latitude, longitude, month, peak_sun_hours, radiation_mj_m2_day,
+avg_temp_c, avg_sunshine_hours, avg_cloud_cover, period, source
+```
+
+Example row:
+
+```text
+Islamabad,33.6844,73.04329,1,3.01,10.84,12.8,8.54,32.6,2025,Open-Meteo Historical Weather API
+```
+
+- One row per city per month.
+- Cities: Karachi, Lahore, Islamabad, Quetta, Peshawar, Bagh (AJK), Multan, Faisalabad.
+- Source: Open-Meteo Historical Weather API (2025).
 
 ### Viva demo
 
@@ -156,7 +174,7 @@ inventory are in [`docs/SUBMISSION_25.md`](docs/SUBMISSION_25.md). It includes t
 build scripts, tests, explanation guide, formula sheet, demo script, screenshots, sample
 run, and weather CSV.
 
-**Prepared ZIP:** `FoCP-Solar-Panel-Efficiency-Estimator_25percent_20261215.zip`
+**Prepared ZIP:** `FoCP-Solar-Panel-Efficiency-Estimator_25percent_20261216.zip`
 
 ---
 

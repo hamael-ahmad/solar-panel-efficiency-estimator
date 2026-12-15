@@ -61,6 +61,14 @@ struct CityProfile {
     double annualSun;                // average peak sun hours per day
 };
 
+// Extra monthly climate details written to the full weather CSV.
+struct CityClimate {
+    double longitude;
+    double monthlyTemp[NUM_MONTHS];      // average temperature, degrees C
+    double monthlySunshine[NUM_MONTHS];  // average daily sunshine, hours
+    double monthlyCloud[NUM_MONTHS];     // average cloud cover, percent
+};
+
 // One solar panel configuration entered by the user.
 struct PanelConfig {
     string name;
@@ -110,9 +118,63 @@ const CityProfile CITIES[NUM_CITIES] = {
                               5.22, 4.99, 5.02, 4.37, 3.56, 2.85}, 4.73}
 };
 
+// Extra monthly climate details for the eight built-in cities (Open-Meteo 2025).
+// The order matches the CITIES array above.
+const CityClimate CITY_CLIMATE[NUM_CITIES] = {
+    { // Karachi
+        67.01040,
+        {19.7, 23.1, 26.3, 29.1, 30.3, 30.3, 29.9, 28.4, 27.9, 28.9, 24.1, 21.5},
+        {10.18, 10.05, 11.06, 11.82, 12.19, 10.32, 9.03, 8.98, 8.62, 10.72, 10.37, 9.76},
+        {7.5, 33.5, 12.8, 6.4, 13.7, 54.8, 76.4, 73.9, 59.2, 13.0, 2.8, 24.7}
+    },
+    { // Lahore
+        74.35071,
+        {12.9, 16.4, 21.0, 30.0, 31.8, 33.4, 29.5, 29.0, 29.7, 24.9, 18.0, 14.5},
+        {8.40, 8.80, 10.89, 11.59, 10.51, 9.76, 8.82, 8.18, 10.31, 9.94, 9.77, 7.97},
+        {30.1, 39.1, 25.5, 18.9, 28.7, 31.3, 62.4, 57.5, 21.4, 7.0, 5.3, 49.7}
+    },
+    { // Islamabad
+        73.04329,
+        {12.8, 14.8, 17.9, 26.2, 29.3, 31.5, 27.7, 27.0, 26.7, 22.0, 16.1, 13.8},
+        {8.54, 8.61, 9.85, 11.17, 11.33, 11.39, 9.60, 10.24, 11.18, 9.81, 9.95, 7.87},
+        {32.6, 42.2, 34.6, 30.5, 34.0, 28.6, 49.4, 42.3, 17.6, 11.1, 2.2, 57.1}
+    },
+    { // Quetta
+        67.00141,
+        {4.9, 7.4, 11.8, 21.2, 25.7, 27.5, 28.3, 27.1, 24.1, 17.9, 9.9, 8.6},
+        {9.43, 8.53, 10.79, 12.36, 12.92, 12.78, 12.34, 12.47, 11.22, 10.91, 10.27, 8.61},
+        {35.0, 45.2, 28.1, 14.0, 7.2, 16.5, 25.3, 18.3, 6.7, 0.3, 8.3, 47.0}
+    },
+    { // Peshawar
+        71.57849,
+        {11.0, 14.3, 18.9, 27.7, 31.1, 33.8, 29.5, 28.8, 29.1, 23.5, 15.2, 12.4},
+        {7.94, 8.32, 9.91, 11.48, 11.17, 10.94, 9.08, 9.95, 10.88, 9.80, 9.99, 7.73},
+        {26.4, 40.1, 34.7, 29.7, 32.8, 24.9, 47.7, 37.5, 13.8, 10.4, 2.7, 56.2}
+    },
+    { // Bagh (AJK)
+        73.77608,
+        {8.0, 8.9, 12.2, 19.4, 22.5, 25.8, 24.9, 24.1, 22.8, 17.2, 11.4, 10.2},
+        {8.33, 8.39, 9.66, 10.84, 10.73, 11.67, 9.42, 9.82, 11.15, 10.10, 9.81, 7.68},
+        {42.5, 47.6, 41.4, 35.6, 43.4, 33.5, 58.1, 47.0, 24.7, 14.2, 3.9, 61.8}
+    },
+    { // Multan
+        71.47824,
+        {14.3, 18.2, 23.8, 33.0, 35.3, 37.2, 33.7, 33.1, 31.2, 27.7, 20.6, 16.5},
+        {9.11, 8.99, 10.68, 11.70, 11.30, 10.23, 10.08, 10.05, 10.38, 9.98, 9.88, 8.68},
+        {18.2, 34.4, 22.9, 14.0, 12.1, 25.5, 45.1, 37.7, 14.3, 4.5, 6.0, 41.0}
+    },
+    { // Faisalabad
+        73.08969,
+        {13.1, 17.2, 22.4, 31.7, 33.5, 35.0, 30.7, 31.2, 30.1, 26.1, 19.4, 15.9},
+        {8.61, 9.22, 10.66, 11.72, 11.12, 10.29, 9.31, 9.03, 10.43, 10.05, 9.93, 8.44},
+        {27.8, 38.2, 24.9, 18.4, 21.1, 27.9, 49.5, 45.5, 18.1, 5.7, 5.7, 47.1}
+    }
+};
+
 // Optional imported weather profile. When loaded, it appears as a ninth city.
 bool g_hasImportedCity = false;
 CityProfile g_importedCity;
+CityClimate g_importedClimate;
 
 const string ORIENTATION_NAMES[NUM_ORIENTATIONS] = {
     "South", "Southeast", "Southwest", "East",
@@ -868,6 +930,95 @@ void runWeatherOrientation(const Analysis& analysis) {
     waitForEnter();
 }
 
+int splitCsvLine(const string& line, string fields[], int maxFields) {
+    int count = 0;
+    size_t start = 0;
+
+    while (count < maxFields) {
+        size_t comma = line.find(',', start);
+
+        if (comma == string::npos) {
+            fields[count] = trim(line.substr(start));
+            ++count;
+            break;
+        }
+
+        fields[count] = trim(line.substr(start, comma - start));
+        ++count;
+        start = comma + 1;
+    }
+
+    return count;
+}
+
+int findCsvColumn(const string headers[], int headerCount, const string& name) {
+    for (int i = 0; i < headerCount; ++i) {
+        if (headers[i] == name) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+bool parseDoubleField(const string fields[], int fieldCount, int column, double& value) {
+    if (column < 0 || column >= fieldCount) {
+        return false;
+    }
+
+    istringstream parser(fields[column]);
+    double parsed = 0.0;
+
+    if (!(parser >> parsed)) {
+        return false;
+    }
+
+    value = parsed;
+    return true;
+}
+
+bool parseIntField(const string fields[], int fieldCount, int column, int& value) {
+    if (column < 0 || column >= fieldCount) {
+        return false;
+    }
+
+    istringstream parser(fields[column]);
+    int parsed = 0;
+
+    if (!(parser >> parsed)) {
+        return false;
+    }
+
+    value = parsed;
+    return true;
+}
+
+struct CsvCityRecord {
+    CityProfile profile;
+    CityClimate climate;
+    bool monthsSet[NUM_MONTHS];
+    int monthsFound;
+    bool hasLatitude;
+    bool hasLongitude;
+};
+
+void initializeCsvRecord(CsvCityRecord& record, const string& name) {
+    record.profile.name = name;
+    record.profile.latitude = 0.0;
+    record.profile.annualSun = 0.0;
+    record.climate.longitude = 0.0;
+    record.monthsFound = 0;
+    record.hasLatitude = false;
+    record.hasLongitude = false;
+
+    for (int month = 0; month < NUM_MONTHS; ++month) {
+        record.profile.monthlySun[month] = 0.0;
+        record.climate.monthlyTemp[month] = 0.0;
+        record.climate.monthlySunshine[month] = 0.0;
+        record.climate.monthlyCloud[month] = 0.0;
+        record.monthsSet[month] = false;
+    }
+}
+
 void importWeatherData() {
     printLine();
     cout << " IMPORT WEATHER DATA\n";
@@ -877,29 +1028,19 @@ void importWeatherData() {
 
     if (!file) {
         cout << "\n weather_monthly.csv was not found in the project folder.\n";
-        cout << "\n Expected format:\n";
-        cout << "   name,My city\n";
-        cout << "   latitude,33.6844\n";
-        cout << "   1,3.01\n";
-        cout << "   2,3.59\n";
-        cout << "   ...\n";
-        cout << "   12,2.57\n";
-        cout << "\n Use menu 7 option 2 to export a working example first.\n";
+        cout << "\n Expected header:\n";
+        cout << "   city,latitude,longitude,month,peak_sun_hours,\n";
+        cout << "   radiation_mj_m2_day,avg_temp_c,avg_sunshine_hours,\n";
+        cout << "   avg_cloud_cover,period,source\n";
+        cout << "\n Use menu 7 option 2 to export a fresh file first.\n";
         waitForEnter();
         return;
     }
 
-    CityProfile loaded;
-    loaded.name = "Imported weather data";
-    loaded.latitude = 0.0;
-    loaded.annualSun = 0.0;
-
-    double monthlyValues[NUM_MONTHS] = {0};
-    bool monthsSet[NUM_MONTHS] = {false};
-    bool hasLatitude = false;
-    int monthsFound = 0;
-
     string line;
+    string headers[16];
+    int headerCount = 0;
+    bool headerFound = false;
 
     while (getline(file, line)) {
         line = trim(line);
@@ -908,89 +1049,189 @@ void importWeatherData() {
             continue;
         }
 
-        size_t comma = line.find(',');
-        if (comma == string::npos) {
+        headerCount = splitCsvLine(line, headers, 16);
+        headerFound = true;
+        break;
+    }
+
+    if (!headerFound) {
+        cout << "\n The CSV file is empty.\n";
+        waitForEnter();
+        return;
+    }
+
+    int cityCol = findCsvColumn(headers, headerCount, "city");
+    int latCol = findCsvColumn(headers, headerCount, "latitude");
+    int lonCol = findCsvColumn(headers, headerCount, "longitude");
+    int monthCol = findCsvColumn(headers, headerCount, "month");
+    int sunCol = findCsvColumn(headers, headerCount, "peak_sun_hours");
+    int tempCol = findCsvColumn(headers, headerCount, "avg_temp_c");
+    int shineCol = findCsvColumn(headers, headerCount, "avg_sunshine_hours");
+    int cloudCol = findCsvColumn(headers, headerCount, "avg_cloud_cover");
+
+    if (cityCol < 0 || latCol < 0 || monthCol < 0 || sunCol < 0) {
+        cout << "\n The CSV header is missing required columns.\n";
+        cout << " Required: city, latitude, month, peak_sun_hours.\n";
+        waitForEnter();
+        return;
+    }
+
+    const int MAX_CSV_CITIES = 20;
+    CsvCityRecord records[MAX_CSV_CITIES];
+    int cityCount = 0;
+    int skippedRows = 0;
+
+    while (getline(file, line)) {
+        line = trim(line);
+
+        if (line.empty() || line[0] == '#') {
             continue;
         }
 
-        string key = trim(line.substr(0, comma));
-        string value = trim(line.substr(comma + 1));
+        string fields[16];
+        int fieldCount = splitCsvLine(line, fields, 16);
 
-        if (key == "name") {
-            if (!value.empty()) {
-                loaded.name = value;
-            }
-        } else if (key == "latitude") {
-            istringstream parser(value);
-            if (parser >> loaded.latitude) {
-                hasLatitude = true;
-            }
-        } else {
-            istringstream keyParser(key);
-            int month = 0;
+        if (fieldCount <= cityCol || fields[cityCol].empty()) {
+            ++skippedRows;
+            continue;
+        }
 
-            if (!(keyParser >> month) || month < 1 || month > NUM_MONTHS) {
+        string cityName = fields[cityCol];
+        double latitude = 0.0;
+        int month = 0;
+        double sunHours = 0.0;
+
+        bool ok = parseDoubleField(fields, fieldCount, latCol, latitude)
+               && parseIntField(fields, fieldCount, monthCol, month)
+               && parseDoubleField(fields, fieldCount, sunCol, sunHours);
+
+        if (!ok || latitude < -90.0 || latitude > 90.0
+                || month < 1 || month > NUM_MONTHS
+                || sunHours < 0.0 || sunHours > 24.0) {
+            ++skippedRows;
+            continue;
+        }
+
+        int index = -1;
+
+        for (int i = 0; i < cityCount; ++i) {
+            if (records[i].profile.name == cityName) {
+                index = i;
+                break;
+            }
+        }
+
+        if (index == -1) {
+            if (cityCount >= MAX_CSV_CITIES) {
+                ++skippedRows;
                 continue;
             }
 
-            istringstream valueParser(value);
-            double hours = 0.0;
+            index = cityCount;
+            initializeCsvRecord(records[index], cityName);
+            ++cityCount;
+        }
 
-            if (!(valueParser >> hours) || hours < 0.0 || hours > 24.0) {
-                continue;
-            }
+        CsvCityRecord& record = records[index];
+        record.profile.latitude = latitude;
+        record.hasLatitude = true;
 
-            monthlyValues[month - 1] = hours;
+        double value = 0.0;
 
-            if (!monthsSet[month - 1]) {
-                monthsSet[month - 1] = true;
-                ++monthsFound;
-            }
+        if (parseDoubleField(fields, fieldCount, lonCol, value)
+                && value >= -180.0 && value <= 180.0) {
+            record.climate.longitude = value;
+            record.hasLongitude = true;
+        }
+
+        if (parseDoubleField(fields, fieldCount, tempCol, value)) {
+            record.climate.monthlyTemp[month - 1] = value;
+        }
+        if (parseDoubleField(fields, fieldCount, shineCol, value)) {
+            record.climate.monthlySunshine[month - 1] = value;
+        }
+        if (parseDoubleField(fields, fieldCount, cloudCol, value)) {
+            record.climate.monthlyCloud[month - 1] = value;
+        }
+
+        record.profile.monthlySun[month - 1] = sunHours;
+
+        if (!record.monthsSet[month - 1]) {
+            record.monthsSet[month - 1] = true;
+            ++record.monthsFound;
         }
     }
 
     file.close();
 
-    bool valid = hasLatitude
-              && loaded.latitude >= -90.0
-              && loaded.latitude <= 90.0
-              && monthsFound == NUM_MONTHS;
+    int validIndexes[MAX_CSV_CITIES];
+    int validCount = 0;
 
-    if (!valid) {
-        cout << "\n The file is incomplete or invalid.\n";
-        cout << " It must contain a latitude and all 12 months (1-12).\n";
-        cout << " Each sun-hour value must be between 0 and 24.\n";
+    for (int i = 0; i < cityCount; ++i) {
+        if (!records[i].hasLatitude || records[i].monthsFound != NUM_MONTHS) {
+            continue;
+        }
+
+        double total = 0.0;
+
+        for (int month = 0; month < NUM_MONTHS; ++month) {
+            total += records[i].profile.monthlySun[month];
+        }
+
+        records[i].profile.annualSun = total / NUM_MONTHS;
+        validIndexes[validCount] = i;
+        ++validCount;
+    }
+
+    if (validCount == 0) {
+        cout << "\n No complete city was found in weather_monthly.csv.\n";
+        cout << " Each city needs a latitude and all 12 months.\n";
         waitForEnter();
         return;
     }
 
-    double total = 0.0;
+    cout << "\n Cities found in weather_monthly.csv:\n";
 
-    for (int month = 0; month < NUM_MONTHS; ++month) {
-        loaded.monthlySun[month] = monthlyValues[month];
-        total += monthlyValues[month];
+    for (int j = 0; j < validCount; ++j) {
+        const CsvCityRecord& record = records[validIndexes[j]];
+        cout << "  " << (j + 1) << ". "
+             << left << setw(14) << record.profile.name << right
+             << " lat " << formatDouble(record.profile.latitude, 2)
+             << "   avg " << formatDouble(record.profile.annualSun, 2)
+             << " h/day\n";
     }
 
-    loaded.annualSun = total / NUM_MONTHS;
+    if (skippedRows > 0) {
+        cout << "\n Skipped invalid rows: " << skippedRows << "\n";
+    }
+
+    int choice = readInt(" Select city to import: ", 1, validCount) - 1;
+    CsvCityRecord chosen = records[validIndexes[choice]];
 
     for (int i = 0; i < NUM_CITIES; ++i) {
-        if (loaded.name == CITIES[i].name) {
-            loaded.name += " (imported)";
+        if (chosen.profile.name == CITIES[i].name) {
+            chosen.profile.name += " (imported)";
             break;
         }
     }
 
-    g_importedCity = loaded;
+    g_importedCity = chosen.profile;
+    g_importedClimate = chosen.climate;
     g_hasImportedCity = true;
 
     cout << "\n Imported successfully.\n";
-    cout << " Name     : " << loaded.name << '\n';
-    cout << " Latitude : " << formatDouble(loaded.latitude, 2) << " degrees\n";
-    cout << " Average  : " << formatDouble(loaded.annualSun, 2) << " h/day\n";
-    cout << " Monthly  :";
+    cout << " Name      : " << chosen.profile.name << '\n';
+    cout << " Latitude  : " << formatDouble(chosen.profile.latitude, 4) << " degrees\n";
+
+    if (chosen.hasLongitude) {
+        cout << " Longitude : " << formatDouble(chosen.climate.longitude, 5) << " degrees\n";
+    }
+
+    cout << " Average   : " << formatDouble(chosen.profile.annualSun, 2) << " h/day\n";
+    cout << " Monthly   :";
 
     for (int month = 0; month < NUM_MONTHS; ++month) {
-        cout << " " << formatDouble(loaded.monthlySun[month], 2);
+        cout << " " << formatDouble(chosen.profile.monthlySun[month], 2);
     }
 
     cout << "\n\n The imported city is now available as city "
@@ -999,12 +1240,7 @@ void importWeatherData() {
     waitForEnter();
 }
 
-void exportWeatherData(const Analysis& analysis) {
-    if (!requireAnalysis(analysis)) {
-        return;
-    }
-
-    const CityProfile& city = analysis.city;
+void exportWeatherData() {
     ofstream file("weather_monthly.csv");
 
     if (!file) {
@@ -1014,14 +1250,23 @@ void exportWeatherData(const Analysis& analysis) {
         return;
     }
 
-    file << fixed;
-    file << "name," << city.name << "\n";
-    file << setprecision(4);
-    file << "latitude," << city.latitude << "\n";
-    file << setprecision(2);
+    file << "city,latitude,longitude,month,peak_sun_hours,radiation_mj_m2_day,"
+         << "avg_temp_c,avg_sunshine_hours,avg_cloud_cover,period,source\n";
 
-    for (int month = 0; month < NUM_MONTHS; ++month) {
-        file << (month + 1) << "," << city.monthlySun[month] << "\n";
+    for (int city = 0; city < NUM_CITIES; ++city) {
+        for (int month = 0; month < NUM_MONTHS; ++month) {
+            file << fixed
+                 << CITIES[city].name << ","
+                 << setprecision(4) << CITIES[city].latitude << ","
+                 << setprecision(5) << CITY_CLIMATE[city].longitude << ","
+                 << (month + 1) << ","
+                 << setprecision(2) << CITIES[city].monthlySun[month] << ","
+                 << setprecision(2) << CITIES[city].monthlySun[month] * 3.6 << ","
+                 << setprecision(1) << CITY_CLIMATE[city].monthlyTemp[month] << ","
+                 << setprecision(2) << CITY_CLIMATE[city].monthlySunshine[month] << ","
+                 << setprecision(1) << CITY_CLIMATE[city].monthlyCloud[month] << ","
+                 << "2025,Open-Meteo Historical Weather API\n";
+        }
     }
 
     file.close();
@@ -1029,22 +1274,24 @@ void exportWeatherData(const Analysis& analysis) {
     printLine();
     cout << " WEATHER DATA EXPORTED\n";
     printLine();
-    cout << " File : weather_monthly.csv\n";
-    cout << " City : " << city.name << '\n';
-    cout << " This file can be imported again or used by the web app.\n";
+    cout << " File   : weather_monthly.csv\n";
+    cout << " Cities : " << NUM_CITIES << "\n";
+    cout << " Rows   : " << (NUM_CITIES * NUM_MONTHS) << " (cities x months)\n";
+    cout << " Data   : peak sun hours, radiation, temperature, sunshine, cloud cover\n";
+    cout << " The file can be imported again and contains one city-month per row.\n";
 
     waitForEnter();
 }
 
-void runWeatherData(Analysis& analysis) {
+void runWeatherData() {
     int choice = -1;
 
     while (choice != 0) {
         printLine();
         cout << " WEATHER DATA\n";
         printLine();
-        cout << "  1. Import weather_monthly.csv\n";
-        cout << "  2. Export current city data\n";
+        cout << "  1. Import a city from weather_monthly.csv\n";
+        cout << "  2. Export all 8 cities to weather_monthly.csv\n";
         cout << "  0. Back to main menu\n";
         printLine('-');
 
@@ -1053,7 +1300,7 @@ void runWeatherData(Analysis& analysis) {
         if (choice == 1) {
             importWeatherData();
         } else if (choice == 2) {
-            exportWeatherData(analysis);
+            exportWeatherData();
         }
     }
 }
@@ -1203,13 +1450,13 @@ void runHelp() {
     cout << "   - Do not apply a weather factor to city data.\n";
     cout << "   - Use each month's own sun hours and day count.\n";
     printLine('-');
-    cout << " CSV FORMAT FOR IMPORT\n";
-    cout << "   name,My city\n";
-    cout << "   latitude,33.6844\n";
-    cout << "   1,3.01\n";
-    cout << "   2,3.59\n";
-    cout << "   ...\n";
-    cout << "   12,2.57\n";
+    cout << " CSV FORMAT (weather_monthly.csv)\n";
+    cout << "   One row per city per month: " << NUM_CITIES << " cities x "
+         << NUM_MONTHS << " months = " << (NUM_CITIES * NUM_MONTHS) << " rows.\n";
+    cout << "   Columns: city, latitude, longitude, month, peak_sun_hours,\n";
+    cout << "   radiation_mj_m2_day, avg_temp_c, avg_sunshine_hours,\n";
+    cout << "   avg_cloud_cover, period, source\n";
+    cout << "   Menu 7 imports one city from the file or exports all 8 cities.\n";
     printLine('-');
     cout << " DATA SOURCE\n";
     cout << "   Open-Meteo Historical Weather API (2025)\n";
@@ -1382,7 +1629,7 @@ int main(int argc, char* argv[]) {
                 runSaveReport(analysis);
                 break;
             case 7:
-                runWeatherData(analysis);
+                runWeatherData();
                 break;
             case 8:
                 runHelp();
