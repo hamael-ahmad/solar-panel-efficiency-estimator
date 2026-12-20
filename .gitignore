@@ -14,3 +14,8 @@ solar_report_*.txt
 .DS_Store
 Thumbs.db
 *.swp
+
+# Local build outputs and console working data
+/cpp/bin/
+/cpp/runtime/
+__pycache__/

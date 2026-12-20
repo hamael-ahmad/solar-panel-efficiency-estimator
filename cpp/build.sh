@@ -12,11 +12,12 @@
 set -euo pipefail
 
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SOURCE_FILE="solar_estimator.cpp"
-OUTPUT_FILE="solar_estimator"
+SOURCE_FILE="src/main.cpp"
+OUTPUT_FILE="bin/solar_estimator"
 FLAGS=(-std=c++17 -Wall -Wextra -pedantic)
 
 cd "$PROJECT_DIR"
+mkdir -p bin
 
 echo "=============================================="
 echo " Building Solar Panel Efficiency Estimator"
@@ -51,7 +52,7 @@ elif command -v flatpak-spawn >/dev/null 2>&1; then
             --ro-bind "$SDK_DIR/etc" /etc \
             --proc /proc --dev /dev \
             /usr/bin/g++ -std=c++17 -Wall -Wextra -pedantic \
-            solar_estimator.cpp -o solar_estimator
+            src/main.cpp -o bin/solar_estimator
     ' solar-build "$PROJECT_DIR" "$SDK_DIR"
 else
     echo "Error: no C++ compiler was found." >&2
@@ -66,4 +67,4 @@ fi
 
 echo "----------------------------------------------"
 echo "Build successful: $PROJECT_DIR/$OUTPUT_FILE"
-echo "Run it with:      ./run.sh"
+printf 'Run it with:      "%s/run.sh"\n' "$PROJECT_DIR"

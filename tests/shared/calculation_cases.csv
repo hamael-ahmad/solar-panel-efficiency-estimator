@@ -1,0 +1,4 @@
+case,city,panel_watts,panel_count,tilt_deg,direction,performance_ratio,expected_daily_kwh,expected_annual_kwh,relative_tolerance
+baseline_south,Islamabad,550,10,34,South,0.85,21.69,7926.30,0.01
+baseline_flat,Islamabad,550,10,0,South,0.85,18.05,6595.61,0.01
+baseline_east,Islamabad,550,10,34,East,0.85,17.35,6341.04,0.01

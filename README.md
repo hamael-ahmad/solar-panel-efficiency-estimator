@@ -1,209 +1,122 @@
 # Solar Panel Efficiency Estimator
 
-**Fundamentals of Computer Programming — Semester Project**  
-**Section:** BSAI-3A · **Submitted to:** Sahar Arshad
+**NUST — School of Electrical Engineering and Computer Science (SEECS)**
 
-**Team:**
-- Hamail Ahmad (585160)
-- Manahil Fatima (593296)
-- Zaib Fatima (612199)
+Team: Hamail Ahmad, Manahil Fatima and Zaib Fatima.
 
-**New to the project? Start with [`docs/EXPLANATION.md`](docs/EXPLANATION.md).** It explains every
-step, every formula, and every part of the code in beginner-friendly language. For a shorter
-reference, see [`docs/FORMULAS.md`](docs/FORMULAS.md).
-
----
+Two independent educational applications are planned: a C++ console estimator
+and a static browser application that use the same approved mathematical models.
 
 ## Status
 
-**Steps 1–10 complete — console v1.0 is tested and packaged for the 25% checkpoint.**
+Milestone 2 — repository restructuring. The console v1.0 source and formulas are
+unchanged from the baseline. Missing tracked files have been restored from Git.
+The web directory is a scaffold only; website implementation is a later milestone.
 
-The program loads **8 city profiles, 8 orientations, and 5 weather presets**, and the
-calculation engine is verified with `./run.sh --test`. It can calculate one setup,
-compare up to ten setups, simulate all twelve months, optimize the tilt angle, compare
-all eight panel directions, save a report, import/export weather data, show the full
-help screen, and run a one-key viva demo. `TESTING.md` records the full test results.
+## Run the console
 
----
+### Linux/macOS (Bash and a C++17 compiler)
 
-## What the project does
-
-Solar Panel Efficiency Estimator calculates how much electricity a solar panel
-system can produce under different tilt angles, orientations, sunlight hours, and
-weather conditions. It compares configurations and identifies the setup with the
-highest estimated energy output.
-
-The project has two planned parts:
-
-1. **C++ console application** — the calculation engine and menu-driven interface.
-2. **Web application** — an interactive visual version that uses the same formulas.
-
-### Built-in city profiles
-
-The console and web versions will offer eight Pakistani cities:
-
-**Karachi, Lahore, Islamabad, Quetta, Peshawar, Bagh (AJK), Multan, and Faisalabad.**
-
-Monthly peak sun hours come from the Open-Meteo Historical Weather API (2025).
-
----
-
-## Planned console features
-
-| Menu | Feature |
-|---:|---|
-| 1 | Quick estimate for one panel system |
-| 2 | Compare multiple configurations and find the best |
-| 3 | 12-month energy simulation |
-| 4 | Tilt-angle optimizer |
-| 5 | Weather and orientation comparison |
-| 6 | Save a timestamped report |
-| 7 | Import / export monthly weather data |
-| 8 | Formulas, assumptions, and help |
-| 9 | Demo mode for the viva |
-| 0 | Exit |
-
-All menu options **1–9** are fully working.
-
----
-
-## Project structure
-
-```text
-FoCP-Solar-Panel-Efficiency-Estimator/
-├── solar_estimator.cpp      Console application (single file)
-├── solar_estimator          Compiled binary (ignored by Git)
-├── build.sh                 Compile with one command
-├── run.sh                   Run with one command
-├── weather_monthly.csv      Full 8-city monthly weather dataset (96 rows)
-├── README.md
-├── TESTING.md               Full test report with actual results
-├── sample_run.txt           Complete scripted demo session
-├── docs/
-│   ├── EXPLANATION.md       Beginner-friendly guide to every step and formula
-│   ├── FORMULAS.md          Concise formula quick-reference card
-│   ├── DEMO_SCRIPT.md       3-minute viva demonstration script
-│   ├── SUBMISSION_25.md     25% checkpoint package notes
-│   └── screenshots/         Six terminal screenshots
-├── web/                     Added in Phase 4
-└── .gitignore
-```
-
----
-
-## Build and run
-
-From the project folder:
+From the repository root:
 
 ```bash
-./build.sh
-./run.sh
+./cpp/build.sh
+./cpp/run.sh
+./cpp/run.sh --test
 ```
 
-`build.sh` compiles `solar_estimator.cpp` with:
+The existing build script uses `g++` with C++17 and warning flags, and retains its
+original Flatpak fallback. If executable bits are missing after ZIP extraction,
+run `chmod +x cpp/build.sh cpp/run.sh`.
+
+### Windows (PowerShell and MinGW-w64 g++)
+
+From the repository root with `g++` on PATH:
+
+```powershell
+New-Item -ItemType Directory -Force cpp/bin, cpp/runtime
+g++ -std=c++17 -Wall -Wextra -pedantic cpp/src/main.cpp -o cpp/bin/solar_estimator.exe
+if (!(Test-Path cpp/runtime/weather_monthly.csv)) {
+    Copy-Item data/weather_monthly.csv cpp/runtime/weather_monthly.csv
+}
+Push-Location cpp/runtime
+& ../bin/solar_estimator.exe --test
+& ../bin/solar_estimator.exe
+Pop-Location
+```
+
+Alternatively compile `cpp/src/main.cpp` in a C++17 console project in an IDE,
+and set the program working directory to `cpp/runtime/` containing a copy of
+`data/weather_monthly.csv`. Windows instructions are provided for convenience;
+Milestone 2 was tested on Linux.
+
+## Working files
+
+The console reads and writes `weather_monthly.csv` and generates text reports
+in `cpp/runtime/`. The launcher creates the runtime dataset on first run from
+`data/weather_monthly.csv`. To import a different dataset, replace only the
+runtime CSV. Menu 7 exports to this working CSV, not the canonical dataset.
+
+The compiled executable is in `cpp/bin/`. Both `cpp/bin/` and `cpp/runtime/`
+are ignored by Git. The web fallback copy in `web/data/` matches the canonical
+dataset.
+
+## Existing console features
+
+1. Quick estimate
+2. Compare configurations (2–10)
+3. Twelve-month simulation
+4. Tilt-angle optimizer
+5. Weather and orientation comparison
+6. Save a timestamped text report
+7. Weather CSV import/export
+8. Formulas and help
+9. Viva demonstration mode
+0. Exit
+
+Eight offline city profiles: Karachi, Lahore, Islamabad, Quetta, Peshawar,
+Bagh (AJK), Multan and Faisalabad. Manual weather factors are reference only
+in v1.0. Live API access, adjustable performance ratio, financial and CO₂
+estimates, and an Advanced model are not yet implemented.
+
+## Repository structure
 
 ```text
--std=c++17 -Wall -Wextra -pedantic
+cpp/      C++ source, build/run scripts, reserved header directory
+data/     Canonical historical weather dataset and provenance notes
+web/      Reserved frontend directories and fallback data
+tests/    Shared baseline vectors and console migration smoke tests
+docs/     Recovered guides, formulas, original report and screenshots
 ```
 
-It uses a normal `g++` when one is installed. Inside the Flatpak VS Code sandbox,
-it automatically falls back to the C++ compiler in the Flatpak SDK. `run.sh`
-checks that the binary exists and then launches it.
+The single original C++ file is located at `cpp/src/main.cpp`; splitting it
+into modules is deferred to the C++ improvement milestone.
 
-If the scripts are copied and lose their executable permission:
+## Documentation and testing
 
-```bash
-chmod +x build.sh run.sh
-```
+- [Formula reference (original)](docs/FORMULAS.md)
+- [Complete explanation (original)](docs/EXPLANATION.md)
+- [Viva demo script (original)](docs/DEMO_SCRIPT.md)
+- [Original 25% submission notes](docs/SUBMISSION_25.md)
+- [Original test report](docs/TESTING.md)
+- [Recorded demonstration session](docs/sample_run.txt)
+- [Data and provenance](data/README.md)
+- [Current test instructions](tests/README.md)
+- [Migration report](docs/MILESTONE_2.md)
 
-On Windows, these Bash scripts are not needed. Create a **Console Application** in
-Code::Blocks or Visual Studio, add `solar_estimator.cpp`, and press **Build & Run**.
+Historical documentation and screenshots have been kept unchanged; some
+commands and file paths in those documents refer to the old v1.0 structure.
+Use the commands in this README for the current structure.
 
-### Test the calculation engine
+## Baseline and version control
 
-```bash
-./run.sh --test
-```
+The original `v1.0-console` tag and `main` branch remain intact. Migration is
+performed on the `development` branch; no merge to main or deployment is
+authorized at this stage. GitHub remote and Pages configuration are deferred.
 
-This runs three hand-calculated cases and prints `PASS` or `FAIL` for each. The program
-returns exit code `0` only when all three pass.
+## Modeling note
 
-### Reports and weather data
-
-- **Menu 6** saves a timestamped report, for example `solar_report_20261212_222908.txt`.
-- **Menu 7** imports a chosen city from `weather_monthly.csv` and exports all 8 built-in cities.
-- `weather_monthly.csv` contains **96 rows** (8 cities × 12 months) for 2025 with peak sun
-  hours, radiation, temperature, sunshine hours, and cloud cover.
-- Imported weather appears as a ninth city in the city-selection menus.
-
-### Weather dataset (`weather_monthly.csv`)
-
-```text
-city, latitude, longitude, month, peak_sun_hours, radiation_mj_m2_day,
-avg_temp_c, avg_sunshine_hours, avg_cloud_cover, period, source
-```
-
-Example row:
-
-```text
-Islamabad,33.6844,73.04329,1,3.01,10.84,12.8,8.54,32.6,2025,Open-Meteo Historical Weather API
-```
-
-- One row per city per month.
-- Cities: Karachi, Lahore, Islamabad, Quetta, Peshawar, Bagh (AJK), Multan, Faisalabad.
-- Source: Open-Meteo Historical Weather API (2025).
-
-### Viva demo
-
-```text
-./run.sh
-9        run the preset demo
-3        show the 12-month table
-4        show the tilt optimizer
-5        show the orientation comparison
-6        save a report
-0        exit
-```
-
----
-
-## 25% checkpoint
-
-The console application is the 25% deliverable. The package notes, checklist, and file
-inventory are in [`docs/SUBMISSION_25.md`](docs/SUBMISSION_25.md). It includes the source,
-build scripts, tests, explanation guide, formula sheet, demo script, screenshots, sample
-run, and weather CSV.
-
-**Prepared ZIP:** `FoCP-Solar-Panel-Efficiency-Estimator_25percent_20261216.zip`
-
----
-
-## Calculation model
-
-```text
-system kW      = panel watts × panel count / 1000
-tilt factor    = cos(tilt − |latitude|), clamped to 0..1
-daily kWh      = system kW × sun hours × tilt factor
-                 × orientation factor × performance ratio
-monthly kWh    = Σ daily kWh × days in month
-annual kWh     = Σ monthly kWh
-```
-
-- Panel wattage already includes panel efficiency, so efficiency is not applied twice.
-- City sunlight profiles already include real cloud effects.
-- The weather factor is applied only in manual sunlight mode.
-- Default performance ratio: **0.85** (inverter, wiring, heat, and soiling losses).
-
----
-
-## Data source
-
-City sunlight profiles are derived from the **Open-Meteo Historical Weather API (2025)**.
-Weather data by [Open-Meteo](https://open-meteo.com/), licensed under
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-
----
-
-## Note
-
-This is an educational estimator, not a professional site survey.
+This is an educational estimator, not a professional site survey. Historical
+solar data is labelled Open-Meteo (2025); its exact retrieval parameters still
+need verification. The original simplified tilt/direction formulas and existing
+validation limitations will be addressed in subsequent approved milestones.
