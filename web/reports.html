@@ -15,6 +15,7 @@
   <script src="assets/vendor/chart.umd.min.js" defer></script>
   <script src="js/session.js" defer></script>
   <script src="js/app.js" defer></script>
+  <script src="js/exports.js" defer></script>
   <script src="js/pages.js" defer></script>
 </head>
 <body>
@@ -45,7 +46,15 @@
             </div>
             <h2>Source data</h2>
             <a class="button primary" href="data/weather_monthly.csv" download>Download historical CSV</a>
-            <p class="muted">PDF reports, imported CSV validation, calculated CSV exports and PNG chart downloads are planned for Milestone 8. The report preview uses the current real results.</p>
+            <button class="button primary" data-export="pdf">Download PDF report</button>
+            <button class="button secondary" data-export="monthly">Export monthly production CSV</button>
+            <button class="button secondary" data-export="weather">Export selected weather CSV</button>
+            <button class="button secondary" data-export="comparison">Export configuration CSV</button>
+            <label for="import-weather">Import complete eight-city monthly weather CSV</label>
+            <input id="import-weather" type="file" accept=".csv,text/csv">
+            <p class="help">Use the historical CSV template. Imported data is temporary and supports Standard only.</p>
+            <button class="button secondary" id="restore-weather">Restore bundled dataset</button>
+            <p id="export-status" role="status" aria-live="polite"></p>
           </div>
         </section>
         <section class="results-column">

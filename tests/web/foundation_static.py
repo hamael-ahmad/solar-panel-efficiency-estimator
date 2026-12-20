@@ -58,7 +58,7 @@ class Foundation(unittest.TestCase):
                 for img in doc.find("img"):
                     self.assertTrue(img.get("alt"))
                 self.assertEqual([a["src"] for a in doc.find("script")],
-                                 ["js/state.js", "js/advanced.js", "js/model.js", "js/weather-api.js", "assets/vendor/chart.umd.min.js", "js/session.js", "js/app.js", "js/pages.js"])
+                                 ["js/state.js", "js/advanced.js", "js/model.js", "js/weather-api.js", "assets/vendor/chart.umd.min.js", "js/session.js", "js/app.js", "js/exports.js", "js/pages.js"])
                 self.assertEqual([a["href"] for a in doc.find("link")],
                                  ["css/themes.css", "css/main.css", "css/components.css"])
 

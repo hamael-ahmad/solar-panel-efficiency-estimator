@@ -68,7 +68,7 @@ Current API access succeeded via direct retrieval but unmocked test-browser
 network fetches failed; deterministic browser tests verified both success
 and failure response paths. GitHub Pages live access must be checked later.
 
-General CSV imports/exports, PDF and PNG report generation remain Milestone 8.
+Reports supports offline PDF downloads, three calculated CSV exports and temporary imports of the complete eight-city monthly CSV template. Every chart has a PNG download. The PDF writer uses built-in Helvetica and vector graphics, without external dependencies; non-ASCII characters are replaced with question marks.
 
 The generated rooftop photo in `assets/images/solar-rooftop.webp` was made with
 OpenAI image generation for this project and optimized to WebP. It is

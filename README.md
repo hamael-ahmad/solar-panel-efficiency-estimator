@@ -17,8 +17,7 @@ legacy console flows remain available. The web frontend connects Open-Meteo
 current and historical APIs with explicit fallback/error states. Actual API
 downloads succeeded, but unmocked fetch from the test browser was blocked
 by the development environment; browser response handling is tested and
-offline historical calculations work. PDF, general CSV import/export, PNG
-downloads and deployment remain future milestones.
+offline historical calculations work. PDF reports, validated monthly CSV imports, calculated CSV exports and PNG downloads are implemented. GitHub Pages workflow is prepared; public deployment is pending. See docs/FINAL_STATUS.md.
 
 ## Run the interactive browser app
 
@@ -149,8 +148,7 @@ Use the commands in this README for the current structure.
 ## Baseline and version control
 
 The original `v1.0-console` tag and `main` branch remain intact. Migration is
-performed on the `development` branch; no merge to main or deployment is
-authorized at this stage. GitHub remote and Pages configuration are deferred.
+performed on the `development` branch. GitHub Pages workflow is included; no remote is configured. See docs/FINAL_STATUS.md for publishing steps.
 
 ## Modeling note
 

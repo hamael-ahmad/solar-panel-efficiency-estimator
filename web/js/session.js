@@ -59,6 +59,7 @@
     async load(force = false) {
       if (pending) return pending;
       if (profiles && !force) return profiles;
+      if(force){hourlyCache.clear();currentCache.clear();}
       profiles = null; loadedAt = null; error = "";
       pending = (async () => {
         try {
@@ -76,6 +77,7 @@
       })();
       return pending;
     },
+    importProfiles(next) { profiles=next; loadedAt=new Date(); error=""; hourlyCache.clear(); currentCache.clear(); this.setConfig({dataSource:"monthly"}); },
     hourly:()=>({...entry(hourlyCache,config.city)}),
     current:()=>({...entry(currentCache,config.city)}),
     getHourly, getCurrent,

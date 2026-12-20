@@ -55,7 +55,7 @@
   const pktTime = value => new Date(value).toLocaleString("en-PK",{timeZone:"Asia/Karachi",dateStyle:"medium",timeStyle:"short"})+" PKT";
   const sourceText = r => r.profile.hourly
     ? `${r.profile.source}, Jan–Dec ${r.profile.year}, UTC+5, grid ${r.profile.gridLatitude}, ${r.profile.gridLongitude}; retrieved ${pktTime(r.profile.metadata.retrievedAt)}.`
-    : `${r.profile.source} (supplied monthly CSV), Jan–Dec ${r.profile.year}. Original retrieval parameters are not independently verified.`;
+    : `${r.profile.source} (monthly CSV), Jan–Dec ${r.profile.year}. Original retrieval parameters are not independently verified.`;
   const provenance = r => escape(sourceText(r));
   const money = n => `PKR ${number(n, 0)}`;
   const configInputs = () => document.querySelectorAll("[data-config]");
@@ -79,7 +79,7 @@
         <span class="bar-label">${escape(r.label)}</span><span class="bar-track"><span class="bar-fill ${color}" style="--bar-width:${percent.toFixed(5)}%"></span></span><span class="bar-value">${number(r.value)}</span></button>`;
     }).join("");
     return `<div class="chart-block" role="group" aria-label="${escape(title)}"><div class="chart-heading"><h3>${escape(title)}</h3><span class="muted">${escape(units)}</span></div><div class="chart-canvas" hidden><canvas aria-hidden="true" data-chart="${escape(JSON.stringify({rows,units,color}))}"></canvas></div>
-      <details class="chart-access" open><summary>Exact values and keyboard access</summary><div class="bars">${bars}</div><p class="chart-detail muted" aria-live="polite">Select a bar for its exact value.</p></details></div>`;
+      <button type="button" class="button secondary small" data-export="png">Download chart PNG</button><details class="chart-access" open><summary>Exact values and keyboard access</summary><div class="bars">${bars}</div><p class="chart-detail muted" aria-live="polite">Select a bar for its exact value.</p></details></div>`;
   }
   function table(headers, rows, caption) {
     return `<div class="table-scroll" tabindex="0" role="region" aria-label="${escape(caption)}"><table><caption class="sr-only">${escape(caption)}</caption><thead><tr>${headers.map(h => `<th scope="col">${escape(h)}</th>`).join("")}</tr></thead><tbody>${rows.map(row => `<tr>${row.map((cell,i) => i === 0 ? `<th scope="row">${cell}</th>` : `<td>${cell}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
@@ -375,6 +375,29 @@
       if (el.validity.valid) el.removeAttribute("aria-invalid"); else el.setAttribute("aria-invalid","true");
       S.setCases(cases); render();
     }
+  });
+  const X=SolarExports;
+  function exportStatus(message){const n=$("export-status");if(n)n.textContent=message;else showStatus(message);}
+  document.addEventListener("change",async event=>{
+    if(event.target.id!=="import-weather")return;
+    const file=event.target.files[0];if(!file)return;
+    try{if(file.size>1000000)throw Error("CSV exceeds 1 MB.");const profiles=X.imported(await file.text());S.importProfiles(profiles);render();exportStatus("Imported and validated 96 monthly rows. Standard source selected.");}catch(e){exportStatus("Import rejected: "+e.message);}finally{event.target.value="";}
+  });
+  document.addEventListener("click",async event=>{
+    const b=event.target.closest("button");if(!b)return;
+    if(b.id==="restore-weather"){await S.load(true);render();exportStatus(S.data().error||"Bundled dataset restored.");return;}
+    const kind=b.dataset.export;if(!kind)return;
+    try{
+      if(kind==="png"){
+        const group=b.closest(".chart-block"),canvas=group.querySelector("canvas"),data=JSON.parse(canvas.dataset.chart);
+        const image=document.createElement("canvas");image.width=1200;image.height=700;const ctx=image.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,1200,700);ctx.fillStyle="#163d32";ctx.font="28px sans-serif";ctx.fillText(group.getAttribute("aria-label")+" ("+data.units+")",35,50);const max=Math.max(1,...data.rows.map(x=>x.value));const step=1050/data.rows.length;data.rows.forEach((x,i)=>{const left=70+i*step,h=480*x.value/max;ctx.fillStyle="#287e68";ctx.fillRect(left,570-h,step*.65,h);ctx.fillStyle="#163d32";ctx.font="15px sans-serif";ctx.fillText(x.label,left,600);ctx.fillText(x.value.toFixed(1),left,560-h);});const a=document.createElement("a");a.href=image.toDataURL("image/png");a.download=group.getAttribute("aria-label").toLowerCase().replace(/[^a-z0-9]+/g,"-")+".png";a.click();return;
+      }
+      const r=S.result(),c=r.config,tag=c.city.replace(/[^a-z0-9]+/gi,"-")+"-"+c.model;
+      if(kind==="pdf")X.download(X.pdf(r,S.report(),S.current()),tag+"-report.pdf","application/pdf");
+      else {let rows;if(kind==="monthly")rows=[["month","days","psh_h_day","poa_kwh_m2","energy_kwh","city","model","year"],...r.monthData.map(m=>[m.month,m.days,m.psh,m.poa,m.energy,c.city,c.model,r.profile.year])];
+      else if(kind==="weather")rows=[["month","psh_h_day","radiation_mj_m2_day","temperature_c","cloud_percent","city","year","source"],...r.monthData.map(m=>[m.month,m.psh,m.radiation,m.temp,m.cloud,c.city,r.profile.year,r.profile.source])];
+      else rows=[["tilt_deg","direction","annual_kwh","city","model","watts","count","pr"],...M.compare(c,r.profile,S.cases()).map(x=>[x.config.tilt,x.config.direction,x.annual,c.city,c.model,c.watts,c.count,c.pr])];X.download(X.csv(rows),tag+"-"+kind+".csv","text/csv;charset=utf-8");}exportStatus("Download prepared.");
+    }catch(e){exportStatus("Export failed: "+e.message);}
   });
   document.addEventListener("click", event => {
     const button = event.target.closest("button");
