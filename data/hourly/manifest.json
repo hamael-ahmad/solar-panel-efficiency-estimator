@@ -1,0 +1,211 @@
+{
+  "schema": "solar-hourly-era5-v1",
+  "period": "2025-01-01 through 2025-12-31 local interval starts",
+  "timezone": "Asia/Karachi",
+  "model": "era5",
+  "source": "Open-Meteo Historical Weather API / ERA5",
+  "units": "W/m² backward-hour mean",
+  "sourceLicense": "https://open-meteo.com/en/terms",
+  "cities": [
+    {
+      "city": "Karachi",
+      "slug": "karachi",
+      "request": {
+        "city": "Karachi",
+        "latitude": 24.8607,
+        "longitude": 67.0104,
+        "year": 2025,
+        "model": "era5",
+        "timezone": "Asia/Karachi",
+        "url": "https://archive-api.open-meteo.com/v1/archive?latitude=24.8607&longitude=67.0104&start_date=2025-01-01&end_date=2026-01-01&hourly=shortwave_radiation%2Cdiffuse_radiation%2Cdirect_radiation%2Cdirect_normal_irradiance&timezone=Asia%2FKarachi&models=era5"
+      },
+      "retrievedAt": "2026-12-20T11:26:17.245584+00:00",
+      "rawSHA256": "d7ae0abc97a07ea9cca3145b94b3dfe397c1694d95fd41a28cfd1dccbfd18a4a",
+      "csvSHA256": "840a57b09707e0095a89e85aa8aa2b9db1be41013d075f63ac7a527d3b6f8c0b",
+      "gridLatitude": 25,
+      "gridLongitude": 67,
+      "intervals": 8760,
+      "quality": {
+        "reconciled": 0,
+        "lowLightCorrections": 0,
+        "maxEffectiveDNI": 955.6944610327303,
+        "maxReportedDNI": 952.4
+      }
+    },
+    {
+      "city": "Lahore",
+      "slug": "lahore",
+      "request": {
+        "city": "Lahore",
+        "latitude": 31.5204,
+        "longitude": 74.35071,
+        "year": 2025,
+        "model": "era5",
+        "timezone": "Asia/Karachi",
+        "url": "https://archive-api.open-meteo.com/v1/archive?latitude=31.5204&longitude=74.35071&start_date=2025-01-01&end_date=2026-01-01&hourly=shortwave_radiation%2Cdiffuse_radiation%2Cdirect_radiation%2Cdirect_normal_irradiance&timezone=Asia%2FKarachi&models=era5"
+      },
+      "retrievedAt": "2026-12-20T11:26:16.313381+00:00",
+      "rawSHA256": "58e554ca59d2ea69463439106943359ca7f6dca11e590cf1e7d99a90c9c33a36",
+      "csvSHA256": "2274a2625d0fe66623772e2c50338ea248ff963a04de139d42d45125eb04c642",
+      "gridLatitude": 31.5,
+      "gridLongitude": 74.25,
+      "intervals": 8760,
+      "quality": {
+        "reconciled": 0,
+        "lowLightCorrections": 0,
+        "maxEffectiveDNI": 951.8769394789448,
+        "maxReportedDNI": 947.9
+      }
+    },
+    {
+      "city": "Islamabad",
+      "slug": "islamabad",
+      "request": {
+        "city": "Islamabad",
+        "latitude": 33.6844,
+        "longitude": 73.04329,
+        "year": 2025,
+        "model": "era5",
+        "timezone": "Asia/Karachi",
+        "url": "https://archive-api.open-meteo.com/v1/archive?latitude=33.6844&longitude=73.04329&start_date=2025-01-01&end_date=2026-01-01&hourly=shortwave_radiation%2Cdiffuse_radiation%2Cdirect_radiation%2Cdirect_normal_irradiance&timezone=Asia%2FKarachi&models=era5"
+      },
+      "retrievedAt": "2026-12-20T11:26:16.030817+00:00",
+      "rawSHA256": "ccc06058346ff0a3c96756c23a0b23ba82cee523f20d310547499d4b40e3ae61",
+      "csvSHA256": "bad55abfef3fa518e65951620bede4a6a80be5b8b99d05bd484512704b9cb7ee",
+      "gridLatitude": 33.75,
+      "gridLongitude": 73,
+      "intervals": 8760,
+      "quality": {
+        "reconciled": 0,
+        "lowLightCorrections": 0,
+        "maxEffectiveDNI": 978.5194880728122,
+        "maxReportedDNI": 973.1
+      }
+    },
+    {
+      "city": "Quetta",
+      "slug": "quetta",
+      "request": {
+        "city": "Quetta",
+        "latitude": 30.1798,
+        "longitude": 67.00141,
+        "year": 2025,
+        "model": "era5",
+        "timezone": "Asia/Karachi",
+        "url": "https://archive-api.open-meteo.com/v1/archive?latitude=30.1798&longitude=67.00141&start_date=2025-01-01&end_date=2026-01-01&hourly=shortwave_radiation%2Cdiffuse_radiation%2Cdirect_radiation%2Cdirect_normal_irradiance&timezone=Asia%2FKarachi&models=era5"
+      },
+      "retrievedAt": "2026-12-20T11:26:21.092684+00:00",
+      "rawSHA256": "cd6096972cec4eb8bbf0929449ae95f31c54aa8592cb87a52347cc84c6cf6c4b",
+      "csvSHA256": "2e2ac4289206bff3274aeb2615f03965bce500fd81b57aad54aa901e13511e17",
+      "gridLatitude": 30.25,
+      "gridLongitude": 67,
+      "intervals": 8760,
+      "quality": {
+        "reconciled": 0,
+        "lowLightCorrections": 0,
+        "maxEffectiveDNI": 1010.8205563801916,
+        "maxReportedDNI": 1005.7
+      }
+    },
+    {
+      "city": "Peshawar",
+      "slug": "peshawar",
+      "request": {
+        "city": "Peshawar",
+        "latitude": 34.0151,
+        "longitude": 71.57849,
+        "year": 2025,
+        "model": "era5",
+        "timezone": "Asia/Karachi",
+        "url": "https://archive-api.open-meteo.com/v1/archive?latitude=34.0151&longitude=71.57849&start_date=2025-01-01&end_date=2026-01-01&hourly=shortwave_radiation%2Cdiffuse_radiation%2Cdirect_radiation%2Cdirect_normal_irradiance&timezone=Asia%2FKarachi&models=era5"
+      },
+      "retrievedAt": "2026-12-20T11:26:20.915138+00:00",
+      "rawSHA256": "bb97ea5b668ce3f18cc763de8c4da2e7e9e2378eff02d9628b34e137d0872fd3",
+      "csvSHA256": "15c00f957b3a177c5f40d8a3ac1532ea8e1a09850b8bcb098ade3e3f7a3fc42b",
+      "gridLatitude": 34,
+      "gridLongitude": 71.5,
+      "intervals": 8760,
+      "quality": {
+        "reconciled": 0,
+        "lowLightCorrections": 0,
+        "maxEffectiveDNI": 993.9225374230839,
+        "maxReportedDNI": 986.6
+      }
+    },
+    {
+      "city": "Bagh (AJK)",
+      "slug": "bagh",
+      "request": {
+        "city": "Bagh (AJK)",
+        "latitude": 33.9811,
+        "longitude": 73.77608,
+        "year": 2025,
+        "model": "era5",
+        "timezone": "Asia/Karachi",
+        "url": "https://archive-api.open-meteo.com/v1/archive?latitude=33.9811&longitude=73.77608&start_date=2025-01-01&end_date=2026-01-01&hourly=shortwave_radiation%2Cdiffuse_radiation%2Cdirect_radiation%2Cdirect_normal_irradiance&timezone=Asia%2FKarachi&models=era5"
+      },
+      "retrievedAt": "2026-12-20T11:26:21.040354+00:00",
+      "rawSHA256": "fdabc80fe9814df0de03bbc05a9490a9756af9fd0197adf239d83cd07e6c70aa",
+      "csvSHA256": "d68f00c0c17d1d5957ff7ff1a5d97bb6fb8c2e3a919f863cad63cfcc20b6374b",
+      "gridLatitude": 34,
+      "gridLongitude": 73.75,
+      "intervals": 8760,
+      "quality": {
+        "reconciled": 0,
+        "lowLightCorrections": 0,
+        "maxEffectiveDNI": 1021.3615050505399,
+        "maxReportedDNI": 1014.5
+      }
+    },
+    {
+      "city": "Multan",
+      "slug": "multan",
+      "request": {
+        "city": "Multan",
+        "latitude": 30.1968,
+        "longitude": 71.47824,
+        "year": 2025,
+        "model": "era5",
+        "timezone": "Asia/Karachi",
+        "url": "https://archive-api.open-meteo.com/v1/archive?latitude=30.1968&longitude=71.47824&start_date=2025-01-01&end_date=2026-01-01&hourly=shortwave_radiation%2Cdiffuse_radiation%2Cdirect_radiation%2Cdirect_normal_irradiance&timezone=Asia%2FKarachi&models=era5"
+      },
+      "retrievedAt": "2026-12-20T11:26:26.407745+00:00",
+      "rawSHA256": "73ae175c86291449bb031fd1f3b23763304de85f74cd48fef3cc27fbe5e6214b",
+      "csvSHA256": "654e87cd4fd48095d8eb138548a87c0c42a2f69e35fe4a60e23230c037b4df6e",
+      "gridLatitude": 30.25,
+      "gridLongitude": 71.5,
+      "intervals": 8760,
+      "quality": {
+        "reconciled": 0,
+        "lowLightCorrections": 0,
+        "maxEffectiveDNI": 952.4272791682595,
+        "maxReportedDNI": 948.6
+      }
+    },
+    {
+      "city": "Faisalabad",
+      "slug": "faisalabad",
+      "request": {
+        "city": "Faisalabad",
+        "latitude": 31.4155,
+        "longitude": 73.08969,
+        "year": 2025,
+        "model": "era5",
+        "timezone": "Asia/Karachi",
+        "url": "https://archive-api.open-meteo.com/v1/archive?latitude=31.4155&longitude=73.08969&start_date=2025-01-01&end_date=2026-01-01&hourly=shortwave_radiation%2Cdiffuse_radiation%2Cdirect_radiation%2Cdirect_normal_irradiance&timezone=Asia%2FKarachi&models=era5"
+      },
+      "retrievedAt": "2026-12-20T11:26:25.807734+00:00",
+      "rawSHA256": "0ff6acaae061239f498046c598e409a187288a06b724df8cbdf11db483d6f319",
+      "csvSHA256": "4cd34975b4f998620b28098c1cf807436515f52d14cdadd93e7e40f1fc473b71",
+      "gridLatitude": 31.5,
+      "gridLongitude": 73,
+      "intervals": 8760,
+      "quality": {
+        "reconciled": 0,
+        "lowLightCorrections": 0,
+        "maxEffectiveDNI": 955.8777420014405,
+        "maxReportedDNI": 951.3
+      }
+    }
+  ]
+}

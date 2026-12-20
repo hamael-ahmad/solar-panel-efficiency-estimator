@@ -1,5 +1,8 @@
 #include "console_ui.h"
 #include "solar_engine.h"
+#include "advanced_engine.h"
+#include <filesystem>
+#include <cstdlib>
 #include "weather_data.h"
 #include "input.h"
 #include <iostream>
@@ -8,12 +11,12 @@
 #include <algorithm>
 using namespace std;
 
-namespace { double sessionPR = DEFAULT_PERFORMANCE_RATIO; bool g_hasImportedCity = false; CityProfile g_importedCity{}; }
+namespace { double sessionTariff = DEFAULT_ILLUSTRATIVE_TARIFF; double sessionPR = DEFAULT_PERFORMANCE_RATIO; bool g_hasImportedCity = false; CityProfile g_importedCity{}; }
 
 void printBanner() {
     printLine();
     printCentered("SOLAR PANEL EFFICIENCY ESTIMATOR");
-    printCentered("v1.1 - Standard Console");
+    printCentered("v1.2 - Standard and Advanced Console");
     printLine();
 
     cout << " Course   : Fundamentals of Computer Programming\n";
@@ -37,6 +40,8 @@ void printMenu() {
     cout << "  8. Formulas & help\n";
     cout << "  9. Demo mode\n";
     cout << " 10. Performance ratio setting (" << formatDouble(sessionPR, 3) << ")\n";
+    cout << " 11. Paired Standard / Advanced (verified hourly ERA5)\n";
+    cout << " 12. Illustrative tariff (" << formatDouble(sessionTariff,2) << " PKR/kWh)\n";
     cout << "  0. Exit\n";
     printLine('-');
 }
@@ -142,6 +147,11 @@ void runQuickEstimate(Analysis& analysis) {
     cout << " Monthly average  : " << formatDouble(result.annualKWh / 12.0, 2)
          << " kWh/month\n";
     cout << " Yearly output    : " << formatDouble(result.annualKWh, 2) << " kWh/year\n";
+    const auto value = estimateValue(result.annualKWh, sessionTariff);
+    cout << " Indicative monthly value : " << formatDouble(value.monthlyPKR,2) << " PKR/month\n";
+    cout << " Indicative annual value  : " << formatDouble(value.annualPKR,2) << " PKR/year\n";
+    cout << " Estimated CO2 avoided    : " << formatDouble(value.annualCO2Kg,2) << " kg/year\n";
+    cout << " Illustrative tariff; assumes grid displacement and full energy value.\n";
     printLine();
     cout << " Result saved as the latest analysis.\n";
     cout << " Monthly details and tilt optimization are in later menu options.\n";
@@ -673,5 +683,67 @@ void runPerformanceSettings(Analysis& analysis) {
              << formatDouble(analysis.results[0].annualKWh, 2) << " kWh/year\n";
     }
     cout << " Performance ratio set to " << formatDouble(sessionPR, 3) << ".\n";
+    waitForEnter();
+}
+
+
+void runTariffSettings() {
+    cout << "\n Illustrative tariff only, not an official electricity price.\n";
+    sessionTariff=readDouble(" Tariff (PKR/kWh, 0-10000): ",0,10000);
+    cout << " Tariff updated for subsequent estimates.\n";
+    waitForEnter();
+}
+
+void runPairedEstimate() {
+    namespace fs=std::filesystem;
+    printLine();
+    cout << " PAIRED STANDARD AND ADVANCED — 2025 ERA5\n";
+    for(int i=0;i<NUM_CITIES;i++)cout<<"  "<<i+1<<". "<<CITIES[i].name<<'\n';
+    const int chosen=readInt(" Select city: ",1,NUM_CITIES)-1;
+    const auto& legacy=CITIES[chosen];
+    PanelConfig c;
+    c.name="Paired estimate";
+    cout<<" Direction factors in the menu are Standard model only; Advanced uses solar geometry.\n";
+    readPanelValues(c);
+    const char* overrideDir=std::getenv("SOLAR_HOURLY_DIR");
+    fs::path folder=overrideDir?fs::path(overrideDir):fs::path("../../data/hourly");
+    if(!overrideDir&&!fs::is_directory(folder))folder="data/hourly";
+    const fs::path file=folder/(hourlySlug(legacy.name)+".csv");
+    try {
+        const HourlyTrace trace=loadHourlyTrace(file.string());
+        if(trace.pairedStandard.name!=legacy.name||trace.pairedStandard.year!=2025||
+            std::abs(trace.pairedStandard.latitude-legacy.latitude)>1e-7||
+            std::abs(trace.longitude-CITY_CLIMATE[chosen].longitude)>1e-7)
+            throw std::runtime_error("Hourly archive does not match selected city/year.");
+        Result standard;calculateResult(standard,c,trace.pairedStandard);
+        const auto advanced=calculateAdvanced(c,trace);
+        const auto stdValue=estimateValue(standard.annualKWh,sessionTariff),advValue=estimateValue(advanced.energy.annualKWh,sessionTariff);
+        cout << "\n Source: Open-Meteo ERA5 hourly, Jan-Dec 2025; UTC+5, 8760 intervals.\n";
+        cout << " Retrieved: "<<trace.retrievedAt<<"; returned grid "<<trace.gridLatitude<<", "<<trace.gridLongitude<<"\n";
+        cout << " Same capacity, geometry, PR, tariff and radiation source for both models.\n";
+        cout << left<<setw(20)<<"Month"<<right<<setw(18)<<"Standard kWh"<<setw(18)<<"Advanced kWh"<<'\n';
+        for(int m=0;m<12;m++)cout<<left<<setw(20)<<MONTH_NAMES[m]<<right<<setw(18)<<formatDouble(standard.monthlyKWh[m],2)<<setw(18)<<formatDouble(advanced.energy.monthlyKWh[m],2)<<'\n';
+        printLine('-');
+        cout<<left<<setw(30)<<"Average daily (kWh)"<<right<<setw(17)<<formatDouble(standard.dailyKWh,2)<<setw(17)<<formatDouble(advanced.energy.dailyKWh,2)<<'\n';
+        cout<<left<<setw(30)<<"Average monthly (kWh)"<<right<<setw(17)<<formatDouble(standard.annualKWh/12,2)<<setw(17)<<formatDouble(advanced.energy.annualKWh/12,2)<<'\n';
+        cout<<left<<setw(30)<<"Annual (kWh)"<<right<<setw(17)<<formatDouble(standard.annualKWh,2)<<setw(17)<<formatDouble(advanced.energy.annualKWh,2)<<'\n';
+        cout<<left<<setw(30)<<"Indicative annual PKR"<<right<<setw(17)<<formatDouble(stdValue.annualPKR,2)<<setw(17)<<formatDouble(advValue.annualPKR,2)<<'\n';
+        cout<<left<<setw(30)<<"Indicative monthly PKR"<<right<<setw(17)<<formatDouble(stdValue.monthlyPKR,2)<<setw(17)<<formatDouble(advValue.monthlyPKR,2)<<'\n';
+        cout<<left<<setw(30)<<"CO2 avoided (kg/year)"<<right<<setw(17)<<formatDouble(stdValue.annualCO2Kg,2)<<setw(17)<<formatDouble(advValue.annualCO2Kg,2)<<'\n';
+        if(standard.annualKWh>0)cout<<" Advanced vs Standard: "<<formatDouble(100*(advanced.energy.annualKWh/standard.annualKWh-1),2)<<"%\n";
+        else cout<<" Advanced vs Standard: percentage unavailable (zero Standard energy).\n";
+        cout<<" Advanced POA: "<<formatDouble(advanced.annualPOA,2)<<" kWh/m2/year; albedo 0.20.\n";
+        cout<<" Illustrative value at "<<formatDouble(sessionTariff,2)<<" PKR/kWh; not guaranteed bill savings.\n";
+        if(c.performanceRatio>0){
+            const auto optimum=optimizeAdvanced(c,trace);
+            cout<<" Standard optimum (simplified): "<<formatDouble(std::abs(trace.pairedStandard.latitude),2)<<" degrees South.\n";
+            cout<<" Advanced grid optimum (0-90 integer, all 8 directions): "<<formatDouble(optimum.energy.config.tilt,0)<<" degrees "<<ORIENTATION_NAMES[optimum.energy.config.orientationIndex]<<"; "<<formatDouble(optimum.energy.annualKWh,2)<<" kWh/year.\n";
+        }else cout<<" Zero PR; no energy-based optimum.\n";
+        cout<<" Prior legacy Standard analysis is unchanged.\n";
+    } catch(const std::exception& e) {
+        Result standard;calculateResult(standard,c,legacy);
+        cout<<" Advanced unavailable: "<<e.what()<<"\n";
+        cout<<" Original monthly Standard fallback (not a paired comparison): "<<formatDouble(standard.annualKWh,2)<<" kWh/year.\n";
+    }
     waitForEnter();
 }

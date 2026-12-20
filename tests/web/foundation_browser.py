@@ -24,6 +24,7 @@ def check(browser, base):
     context = browser.new_context(viewport={"width": 1440, "height": 1000},
                                   color_scheme="light", accept_downloads=True)
     page = context.new_page()
+    page.route("https://api.open-meteo.com/**", lambda route: route.abort())
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     for path in PAGES:
@@ -75,6 +76,7 @@ def check(browser, base):
         context = browser.new_context(viewport={"width": width, "height": 844},
                                       color_scheme="light", reduced_motion="reduce")
         page = context.new_page()
+        page.route("https://api.open-meteo.com/**", lambda route: route.abort())
         for path in PAGES:
             page.goto(base + path)
             for theme in ("light", "dark"):
@@ -82,8 +84,8 @@ def check(browser, base):
                     page.get_by_role("button", name="Switch to dark theme").click()
                 for scale in ("1", "1.25"):
                     page.locator("#font-scale").select_option(scale)
-                    assert abs(page.evaluate("parseFloat(getComputedStyle(document.documentElement).fontSize)") -
-                               16 * float(scale)) < .1
+                    actual=page.evaluate("parseFloat(getComputedStyle(document.documentElement).fontSize)")
+                    assert abs(actual - 16 * float(scale)) < .1, (width,path,theme,scale,actual)
                     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (width, path, theme, scale)
             if width <= 1280:
                 menu = page.locator("#menu-toggle")
@@ -99,6 +101,7 @@ def check(browser, base):
     # Graceful non-JS navigation.
     context = browser.new_context(java_script_enabled=False)
     page = context.new_page()
+    page.route("https://api.open-meteo.com/**", lambda route: route.abort())
     page.goto(base)
     page.get_by_role("navigation", name="Main navigation").get_by_text("Estimator", exact=True).click()
     expect(page.locator("main")).to_have_attribute("data-page", "estimator.html")

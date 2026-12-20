@@ -12,7 +12,7 @@
 set -euo pipefail
 
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SOURCES=(src/main.cpp src/solar_engine.cpp src/engine_self_test.cpp src/weather_data.cpp src/input.cpp src/console_ui.cpp src/reports.cpp)
+SOURCES=(src/main.cpp src/solar_engine.cpp src/advanced_engine.cpp src/engine_self_test.cpp src/weather_data.cpp src/input.cpp src/console_ui.cpp src/reports.cpp)
 OUTPUT_FILE="bin/solar_estimator"
 FLAGS=(-std=c++17 -Wall -Wextra -pedantic -Iinclude)
 
@@ -52,7 +52,7 @@ elif command -v flatpak-spawn >/dev/null 2>&1; then
             --ro-bind "$SDK_DIR/etc" /etc \
             --proc /proc --dev /dev \
             /usr/bin/g++ -std=c++17 -Wall -Wextra -pedantic \
-            -Iinclude src/main.cpp src/solar_engine.cpp src/engine_self_test.cpp src/weather_data.cpp src/input.cpp src/console_ui.cpp src/reports.cpp -o bin/solar_estimator
+            -Iinclude src/main.cpp src/solar_engine.cpp src/advanced_engine.cpp src/engine_self_test.cpp src/weather_data.cpp src/input.cpp src/console_ui.cpp src/reports.cpp -o bin/solar_estimator
     ' solar-build "$PROJECT_DIR" "$SDK_DIR"
 else
     echo "Error: no C++ compiler was found." >&2

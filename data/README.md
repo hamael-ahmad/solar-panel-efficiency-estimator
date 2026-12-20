@@ -23,3 +23,14 @@ exports go to a unique separate `weather_export*.csv` file. Runtime copies need
 not match if a user imports a different file. The eight console built-ins are
 compiled reference values retained for offline use; tests verify their exports
 match the canonical dataset byte-for-byte.
+
+
+## Verified 2025 hourly ERA5 (Milestone 7)
+
+`hourly/` contains the independent C++ CSV inputs and acquisition manifest.
+The corresponding original API responses for the browser are in
+`../web/data/hourly/`. Every CSV contains exactly 8,760 local-calendar
+intervals, GHI, DHI, direct horizontal and direct normal radiation in W/m².
+All actual source metadata and hashes are recorded in matching manifests.
+Original `weather_monthly.csv` remains byte-identical, separate and Standard-only.
+See ../docs/MILESTONE_7.md for validation and reproducibility.

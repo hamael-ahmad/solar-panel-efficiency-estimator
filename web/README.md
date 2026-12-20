@@ -1,6 +1,6 @@
 # Web application
 
-## Milestone 6 interactive pages
+## Milestone 7 interactive application
 
 The static frontend has seven separately addressable pages:
 
@@ -33,17 +33,42 @@ Back/Forward. With JS disabled, regular navigation remains available.
 
 The local monthly CSV is a byte-identical copy of the canonical
 `../data/weather_monthly.csv`. It can be downloaded from Weather and Reports.
-The Standard preview is functional using the bundled 2025 monthly CSV:
-`js/model.js` contains the unified validation, formula, comparison and
-optimization logic; `js/session.js` maintains configuration, loaded data and
-temporary report details in memory; `js/pages.js` initializes active pages on
-`solar:pagechange`, renders calculations, controls, tables and accessible native
-bar charts. Invalid inputs and data retrieval failures hide affected results.
+The original 2025 monthly Standard source remains available as the default.
+Select the hourly ERA5 source or Advanced to load a complete verified archive
+for the selected city. Both models use the same hourly-derived monthly GHI,
+configuration and calendar period in a paired comparison.
 
-The visualizations are native HTML/CSS interactive bar charts for this
-checkpoint. Chart.js integration remains outstanding. Current weather, hourly
-data, Advanced calculations, PDF/CSV/PNG exports and general CSV imports are
-not implemented at this milestone; no dummy results are shown.
+- `js/model.js` unifies configuration validation, result formatting, Standard
+  equations and dispatch to Advanced.
+- `js/advanced.js` computes local-hour NOAA solar geometry, irradiance checks,
+  isotropic POA, monthly sums, and per-direction optimum integer tilt.
+- `js/weather-api.js` verifies local SHA-256 checksums and tries the fixed-period
+  Open-Meteo ERA5 archive API on refresh; it also validates separate current
+  weather responses. The local verified archive is the alternate if a refresh
+  fails. Current weather is not substituted with old data.
+- `js/session.js` caches a single validated trace per city in memory, retaining
+  the configuration, current weather and temporary report details during
+  in-page navigation; no refetch on panel edits.
+- `js/pages.js` initializes active pages, renders both models, provides Chart.js
+  charts and an accessible HTML exact-value fallback. If Chart.js is absent,
+  the HTML bars remain functional.
+- `assets/vendor/chart.umd.min.js` is the pinned Chart.js 4.4.9 MIT library;
+  accompanying license included. No CDN requests are needed by users.
+- `data/hourly/manifest.json` contains exact acquisition requests, returned
+  grid locations, retrieval times, source/units, SHA-256 hashes and quality
+  diagnostics. JSON is the verbatim API response; CSV in the separate canonical
+  repository data/hourly folder has the 8,760 selected 2025 local-time
+  intervals for the independent C++ application.
+
+Serve from localhost or HTTPS (Web Crypto SHA-256 verification requires a
+secure context). Failed live archive requests fall back to bundled validated
+hourly data; if both hourly sources fail, Standard can use the original
+monthly CSV, but Advanced is unavailable and no comparison is shown.
+Current API access succeeded via direct retrieval but unmocked test-browser
+network fetches failed; deterministic browser tests verified both success
+and failure response paths. GitHub Pages live access must be checked later.
+
+General CSV imports/exports, PDF and PNG report generation remain Milestone 8.
 
 The generated rooftop photo in `assets/images/solar-rooftop.webp` was made with
 OpenAI image generation for this project and optimized to WebP. It is
@@ -51,4 +76,4 @@ illustrative, not a photograph of any identified real site. No external image
 or icon library is required.
 
 The project includes no cookies, browser storage, authentication, or backend.
-See ../tests/README.md for automated checks and outstanding real-browser QA.
+See ../tests/README.md for automated checks and real-browser QA and remaining deployment checks.

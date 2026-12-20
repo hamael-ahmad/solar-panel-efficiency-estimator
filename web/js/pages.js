@@ -1,14 +1,62 @@
-/* Page controllers: all results derive from the single shared session/model.
-   Native HTML bar charts are an accessible interim visualization for M6.
-   Chart.js and downloadable charts are scheduled with the full integration. */
+/* Page controllers: paired model results, local Chart.js and accessible HTML chart fallback. */
 (function () {
   "use strict";
   const M = SolarModel, S = SolarSession;
+  const chartInstances = new Map();
+  const modelName = c => c.model === "advanced" ? "Advanced" : "Standard";
+  function destroyDetachedCharts() {
+    for (const [canvas,instance] of chartInstances) if(!canvas.isConnected || canvas.closest("[hidden]")){
+      instance.destroy(); chartInstances.delete(canvas);
+    }
+  }
+  function chartColors(){
+    const css=getComputedStyle(document.documentElement);
+    return {text:css.getPropertyValue("--text").trim(),muted:css.getPropertyValue("--muted").trim(),
+      border:css.getPropertyValue("--border").trim(),green:css.getPropertyValue("--primary").trim(),blue:css.getPropertyValue("--sky").trim()};
+  }
+  function syncCharts(){
+    destroyDetachedCharts();
+    if(typeof window.Chart!=="function")return;
+    const colors=chartColors();
+    document.querySelectorAll(".chart-canvas canvas[data-chart]").forEach(canvas=>{
+      if(chartInstances.has(canvas))return;
+      const box=canvas.parentElement, group=box.closest(".chart-block");
+      if(group.closest("[hidden]"))return;
+      const data=JSON.parse(canvas.dataset.chart);
+      try {
+        box.hidden=false;
+        const instance=new Chart(canvas,{type:"bar",data:{labels:data.rows.map(x=>x.label),datasets:[{label:data.units,data:data.rows.map(x=>x.value),backgroundColor:colors[data.color]||colors.green,borderRadius:4}]},
+          options:{responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>Number(ctx.parsed.y).toLocaleString("en-PK",{maximumFractionDigits:2})+" "+data.units}}},
+            scales:{x:{ticks:{color:colors.text},grid:{color:colors.border}},y:{beginAtZero:true,ticks:{color:colors.muted},grid:{color:colors.border}}}}});
+        chartInstances.set(canvas,instance);group.querySelector(".chart-access").open=false;
+      }catch(err){
+        const failed=Chart.getChart?.(canvas);if(failed)failed.destroy();
+        box.hidden=true;group.querySelector(".chart-access").open=true;
+      }
+    });
+  }
+  let chartTheme=document.documentElement.dataset.theme;
+  SolarState.subscribe(state=>{
+    if(chartTheme===state.theme)return;
+    chartTheme=state.theme;
+    const expanded=new Map();
+    for(const [canvas,instance] of chartInstances){
+      if(canvas.isConnected)expanded.set(canvas,canvas.closest(".chart-block").querySelector(".chart-access").open);
+      instance.destroy();
+    }
+    chartInstances.clear();
+    syncCharts();
+    for(const [canvas,open] of expanded)if(canvas.isConnected)canvas.closest(".chart-block").querySelector(".chart-access").open=open;
+  });
   const $ = id => document.getElementById(id);
   const number = (value, digits = 2) => Number(value).toLocaleString("en-PK", { minimumFractionDigits: digits, maximumFractionDigits: digits });
   const escape = value => String(value).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
-  const summary = c => `${escape(c.city)} · ${escape(c.watts)} W × ${escape(c.count)} · ${escape(c.tilt)}° ${escape(c.direction)} · PR ${escape(c.pr)} · Standard`;
-  const provenance = r => `${escape(r.profile.source)} (supplied monthly CSV), Jan–Dec ${r.profile.year}. Original retrieval parameters are not independently verified.`;
+  const summary = c => `${escape(c.city)} · ${escape(c.watts)} W × ${escape(c.count)} · ${escape(c.tilt)}° ${escape(c.direction)} · PR ${escape(c.pr)} · ${modelName(c)}`;
+  const pktTime = value => new Date(value).toLocaleString("en-PK",{timeZone:"Asia/Karachi",dateStyle:"medium",timeStyle:"short"})+" PKT";
+  const sourceText = r => r.profile.hourly
+    ? `${r.profile.source}, Jan–Dec ${r.profile.year}, UTC+5, grid ${r.profile.gridLatitude}, ${r.profile.gridLongitude}; retrieved ${pktTime(r.profile.metadata.retrievedAt)}.`
+    : `${r.profile.source} (supplied monthly CSV), Jan–Dec ${r.profile.year}. Original retrieval parameters are not independently verified.`;
+  const provenance = r => escape(sourceText(r));
   const money = n => `PKR ${number(n, 0)}`;
   const configInputs = () => document.querySelectorAll("[data-config]");
   function metric(label, value, unit = "", description = "") {
@@ -30,16 +78,24 @@
       return `<button type="button" class="chart-bar" data-chart-label="${escape(label)}" aria-label="${escape(label)}" aria-pressed="false">
         <span class="bar-label">${escape(r.label)}</span><span class="bar-track"><span class="bar-fill ${color}" style="--bar-width:${percent.toFixed(5)}%"></span></span><span class="bar-value">${number(r.value)}</span></button>`;
     }).join("");
-    return `<div class="chart-block" role="group" aria-label="${escape(title)}"><div class="chart-heading"><h3>${escape(title)}</h3><span class="muted">${escape(units)}</span></div><div class="bars">${bars}</div><p class="chart-detail muted" aria-live="polite">Select a bar for its exact value.</p></div>`;
+    return `<div class="chart-block" role="group" aria-label="${escape(title)}"><div class="chart-heading"><h3>${escape(title)}</h3><span class="muted">${escape(units)}</span></div><div class="chart-canvas" hidden><canvas aria-hidden="true" data-chart="${escape(JSON.stringify({rows,units,color}))}"></canvas></div>
+      <details class="chart-access" open><summary>Exact values and keyboard access</summary><div class="bars">${bars}</div><p class="chart-detail muted" aria-live="polite">Select a bar for its exact value.</p></details></div>`;
   }
   function table(headers, rows, caption) {
     return `<div class="table-scroll" tabindex="0" role="region" aria-label="${escape(caption)}"><table><caption class="sr-only">${escape(caption)}</caption><thead><tr>${headers.map(h => `<th scope="col">${escape(h)}</th>`).join("")}</tr></thead><tbody>${rows.map(row => `<tr>${row.map((cell,i) => i === 0 ? `<th scope="row">${cell}</th>` : `<td>${cell}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
   }
   function monthlyTable(r) {
-    return table(["Month", "Days", "PSH (h/day)", "Energy (kWh)"],
-      r.monthData.map(x => [x.month, x.days, number(x.psh), number(x.energy)]), "Monthly energy production");
+    const advanced=r.config.model==="advanced";
+    return table(["Month", "Days", "PSH (h/day)", ...(advanced?["POA (kWh/m²)"]:[]), "Energy (kWh)"],
+      r.monthData.map(x => [x.month, x.days, number(x.psh), ...(advanced?[number(x.poa)]:[]), number(x.energy)]), "Monthly energy production");
   }
   function breakdown(r) {
+    if(r.config.model==="advanced")return `<section class="card"><h2>Advanced calculation breakdown</h2><dl class="detail-grid">
+      <div><dt>Installed capacity</dt><dd>${number(r.capacity)} kW</dd></div><div><dt>Mean horizontal PSH</dt><dd>${number(r.weightedPSH)} h/day</dd></div>
+      <div><dt>Annual plane-of-array irradiance</dt><dd>${number(r.annualPOA)} kWh/m²/year</dd></div><div><dt>Performance ratio</dt><dd>${number(r.config.pr,3)}</dd></div>
+      <div><dt>Ground albedo</dt><dd>0.20</dd></div><div><dt>Relative yield vs. horizontal reference</dt><dd>${number(r.relativeYield,1)}%</dd></div></dl>
+      <div class="formula-block">POA = beam on panel + isotropic sky diffuse + ground reflected. Hourly energy = capacity × POA/1000 × PR.</div>
+      <p class="muted">Uses 12 solar-geometry midpoints per preceding hour. Relative yield can exceed 100% and is not physical module efficiency.</p></section>`;
     return `<section class="card"><h2>Calculation breakdown</h2><dl class="detail-grid">
       <div><dt>Installed capacity</dt><dd>${number(r.capacity)} kW</dd></div>
       <div><dt>Weighted daily peak sun hours</dt><dd>${number(r.weightedPSH)} h/day</dd></div>
@@ -84,20 +140,32 @@
         else el.setAttribute("aria-invalid", "true");
       }
     });
-    if ($("optimal-tilt")) $("optimal-tilt").disabled = !S.data().profiles;
+    const a=S.hourly();
+    if($("archive-status"))$("archive-status").textContent=a.loading?"Loading hourly archive…":a.error?"Archive unavailable: "+a.error:a.profile?a.profile.source+(a.warning?" · "+a.warning:""):"Hourly source available on demand.";
+    if($("refresh-archive"))$("refresh-archive").disabled=a.loading||!S.data().profiles;
+    let canOptimize=false;try{canOptimize=Boolean(S.selectedProfile());}catch{}
+    if ($("optimal-tilt")) $("optimal-tilt").disabled = !canOptimize;
+    if ($("optimal-direction")) $("optimal-direction").disabled = !canOptimize;
   }
   function renderEstimator(r) {
     const optimized = M.optimize(r.config, r.profile)[0];
     const savings = Math.max(0, optimized.annual - r.annual);
     const recommended = r.config.pr === 0 ? "PR is zero; all configurations produce zero under this model."
-      : `The Standard-model optimum is ${number(optimized.config.tilt)}° South. ${savings > .005 ? `This represents up to ${number(savings)} kWh/year more under the same assumptions.` : "Your current setup is at or near the Standard-model optimum."}`;
+      : `The ${modelName(r.config)} optimum is ${number(optimized.config.tilt)}° ${optimized.config.direction}. ${savings > .005 ? `This represents up to ${number(savings)} kWh/year more under the same assumptions.` : "Your current setup is at or near the Standard-model optimum."}`;
+    let comparison='<p>Choose the hourly ERA5 source to compare both models on identical data. Monthly-only data cannot support an Advanced estimate.</p>';
+    if(r.profile.hourly){
+      const standard=M.calculate({...r.config,model:"standard"},r.profile),advanced=M.calculate({...r.config,model:"advanced"},r.profile);
+      const delta=standard.annual>0?number(100*(advanced.annual/standard.annual-1),2)+"%":"N/A (zero reference)";
+      comparison=`<p>Both calculations use the same 2025 hourly-derived solar resource, system configuration and performance ratio.</p>
+        <dl class="detail-grid"><div><dt>Standard annual estimate</dt><dd>${number(standard.annual)} kWh</dd></div><div><dt>Advanced annual estimate</dt><dd>${number(advanced.annual)} kWh</dd></div><div><dt>Advanced vs Standard</dt><dd>${delta}</dd></div></dl>
+        ${chart("Paired model comparison",[{label:"Standard",value:standard.annual},{label:"Advanced",value:advanced.annual}],"kWh/year","blue")}`;
+    }
     $("estimator-results").innerHTML = `<section><h2>Estimated generation</h2>${metrics(r)}</section>
       <section class="card"><div class="section-head"><h2>Monthly production</h2><a href="monthly-analysis.html" data-nav>View full analysis</a></div>
       ${chart("Monthly energy", r.monthData.map(x => ({ label: x.month.slice(0, 3), value: x.energy })), "kWh")}</section>
       ${breakdown(r)}<section class="card"><h2>Recommendations</h2><p>${recommended}</p>
       <a class="button secondary" href="optimization.html" data-nav>Compare configurations</a></section>
-      <section class="card"><h2>Standard vs Advanced</h2><p>Standard is available for the local monthly data. Advanced and the side-by-side calculation require the verified hourly inputs from Milestone 7.</p>
-      <dl class="detail-grid"><div><dt>Standard annual estimate</dt><dd>${number(r.annual)} kWh</dd></div><div><dt>Advanced annual estimate</dt><dd>Not available</dd></div></dl></section>${assumptions(r)}`;
+      <section class="card"><h2>Standard vs Advanced</h2>${comparison}</section>${assumptions(r)}`;
   }
   function renderMonthly(r) {
     $("monthly-config").textContent = summaryPlain(r.config);
@@ -107,10 +175,10 @@
       ${metric("Highest month", allSame ? "All tied" : r.best.month, "", number(r.best.energy) + " kWh")}
       ${metric("Lowest month", allSame ? "All tied" : r.worst.month, "", number(r.worst.energy) + " kWh")}</div>
       <section class="card"><h2>Production by month</h2>${chart("Estimated monthly energy", r.monthData.map(x => ({label: x.month.slice(0,3), value:x.energy})), "kWh")}
-      ${monthlyTable(r)}</section><section class="card"><h2>Source and period</h2><p>${provenance(r)}</p><p>All rows use the current Standard configuration and the same calendar year.</p></section>`;
+      ${monthlyTable(r)}</section><section class="card"><h2>Source and period</h2><p>${provenance(r)}</p><p>All rows use the current ${modelName(r.config)} configuration and the same calendar year.</p></section>`;
   }
   function summaryPlain(c) {
-    return `${c.city} · ${c.watts} W × ${c.count} · ${c.tilt}° ${c.direction} · PR ${c.pr} · Standard`;
+    return `${c.city} · ${c.watts} W × ${c.count} · ${c.tilt}° ${c.direction} · PR ${c.pr} · ${modelName(c)}`;
   }
   function comparisonTable(rows, bestEnergy) {
     return table(["Configuration", "Tilt", "Direction", "Annual (kWh)", "Below best (kWh)", "Below best (%)"],
@@ -125,14 +193,14 @@
     $("optimum-content").innerHTML = `<div class="metric-grid">${metric("Optimal tilt", number(best.config.tilt), "°")}
       ${metric("Recommended direction", r.config.pr === 0 || best.annual === 0 ? "All tied" : best.config.direction)}
       ${metric("Highest annual estimate", number(best.annual), "kWh")}</div>
-      <p class="muted">The simplified cosine is maximized at absolute latitude. South has the largest assumed direction factor; this is not a physical site survey. ${r.annual === 0 ? "Zero output may create tied results." : ""}</p>
-      ${chart("Direction comparison at optimal tilt", rows.map(x => ({label:x.config.direction,value:x.annual})), "kWh/year")}
+      <p class="muted">${r.config.model==="advanced"?"Evaluates every integer tilt from 0° to 90° in all eight directions; each direction uses its own best tilt.":"The simplified cosine is maximized at absolute latitude. South has the largest assumed direction factor."} This is not a physical site survey. ${r.annual === 0 ? "Zero output may create tied results." : ""}</p>
+      ${chart("Best tilt per direction", rows.map(x => ({label:x.config.direction,value:x.annual})), "kWh/year")}
       ${comparisonTable(rows,best.annual)}`;
     $("apply-optimum").disabled = best.annual === 0;
     $("apply-optimum").onclick = () => {
       S.setConfig({ tilt: best.config.tilt, direction: best.config.direction });
       syncConfig(); render();
-      showStatus("Optimal Standard configuration applied to this session. Monthly and annual estimates have been updated.");
+      showStatus("Optimal configuration applied to this session. Monthly and annual estimates have been updated.");
     };
     renderComparison(r);
   }
@@ -171,7 +239,31 @@
       ${chart("Mean daily solar radiation",profile.rows.map((x,i)=>({label:M.months[i].slice(0,3),value:x.radiation})),"MJ/m²/day","blue")}
       ${table(["Month","PSH (h/day)","Radiation (MJ/m²/day)","Temp. (°C)","Sunshine (h/day)","Cloud (%)"],profile.rows.map((x,i)=>[M.months[i],number(x.psh),number(x.radiation),number(x.temp,1),number(x.sunshine),number(x.cloud,1)]),"Historical monthly weather data")}</section>
       <section class="card"><h2>Data provenance</h2><p>${escape(profile.source)} (supplied file). Period: January–December ${profile.year}. Original retrieval parameters have not been independently verified.</p>
-      <p>Loaded locally at ${escape(S.data().loadedAt.toLocaleString())}. This is the application's load time, not the observation or API-update time.</p><p>The local monthly data supplies Standard estimates only. Current live conditions and hourly Advanced-compatible records are not yet connected.</p></section>`;
+      <p>Loaded locally at ${escape(S.data().loadedAt.toLocaleString())}. This is the application's load time, not the observation or API-update time.</p><p>The local monthly data supplies Standard estimates only. Hourly ERA5 data and current conditions are shown separately to avoid mixing sources.</p></section>`;
+  }
+  function renderHourlyWeather(){
+    const target=$("weather-results"),a=S.hourly();
+    if(S.config().dataSource!=="hourly")return;
+    if(!a.profile){
+      target.insertAdjacentHTML("beforeend",`<section class="card"><h2>Hourly ERA5 archive</h2><p>${escape(a.loading?"Loading verified 2025 hourly data…":a.error||"Awaiting archive selection.")}</p></section>`);
+      return;
+    }
+    const p=a.profile;
+    target.insertAdjacentHTML("beforeend",`<section class="card"><h2>Hourly-derived solar resource (paired models)</h2><p>${escape(sourceText({profile:p}))}</p>
+      ${a.warning?`<p class="notice">${escape(a.warning)}</p>`:""}
+      ${chart("ERA5 mean daily radiation",p.rows.map((r,i)=>({label:M.months[i].slice(0,3),value:r.radiation})),"MJ/m²/day","blue")}
+      ${table(["Month","PSH (h/day)","GHI (kWh/m²)","DHI (kWh/m²)","Beam horizontal (kWh/m²)"],p.rows.map((r,i)=>[M.months[i],number(r.psh),number(r.ghi),number(r.dhi),number(r.bhi)]),"Hourly-derived monthly resource")}
+      <p>8760 validated intervals. No temperature, humidity, cloud or current-weather factors are applied to historical irradiance. Maximum effective DNI: ${number(p.quality.maxEffectiveDNI,1)} W/m².</p></section>`);
+  }
+  function renderCurrent(){
+    const node=$("current-weather");if(!node)return;
+    const data=S.current();
+    if($("refresh-current"))$("refresh-current").disabled=data.loading||!S.data().profiles;
+    if(data.weather){
+      const w=data.weather;
+      node.innerHTML=`<h2>Current weather · ${escape(w.city)}</h2><div class="metric-grid">${metric("Temperature",number(w.temperature,1),"°C")}${metric("Cloud cover",number(w.cloud,0),"%")}${metric("Humidity",number(w.humidity,0),"%")}${metric("Wind speed",number(w.wind,1),"km/h")}</div>
+        <p class="muted">Open-Meteo current model conditions at ${escape(w.time)} PKT; fetched ${escape(pktTime(w.retrievedAt))}. Current conditions do not alter historical energy estimates.</p>`;
+    }else node.innerHTML=`<h2>Current weather</h2><p role="status">${escape(data.loading?"Fetching Open-Meteo current conditions…":data.error?"Current weather unavailable: "+data.error:"Waiting for location data.")}</p><p class="muted">Current conditions are never substituted with historical data.</p>`;
   }
   function renderReport(r) {
     const report = S.report();
@@ -184,6 +276,7 @@
     const node = $(resultIds[page]);
     if (!node) return;
     syncExtras();
+    renderCurrent();
     const data = S.data();
     if ($("monthly-config")) $("monthly-config").textContent = summaryPlain(S.config());
     if ($("optimization-config")) $("optimization-config").textContent = summaryPlain(S.config());
@@ -198,31 +291,36 @@
         retry.type = "button"; retry.id = "retry-data"; retry.className = "button secondary small";
         retry.textContent = "Retry historical data"; $("page-status").append(" ", retry);
       }
+      destroyDetachedCharts();
       return;
     }
     try {
       if (page === "weather-locations.html") {
         const profile = data.profiles[S.config().city];
         if (!profile) throw Error("Select a supported location.");
-        renderWeather(profile);
-        showStatus("Local historical dataset loaded. Live API not connected.");
+        renderWeather(profile); renderHourlyWeather();
+        showStatus("Original monthly weather dataset loaded. Current and hourly data are displayed separately.");
       } else {
         const r = S.result();
         if (page === "estimator.html") renderEstimator(r);
         else if (page === "monthly-analysis.html") renderMonthly(r);
         else if (page === "optimization.html") renderOptimization(r);
         else if (page === "reports.html") renderReport(r);
-        showStatus("Standard model · " + r.profile.source + " (supplied monthly CSV), Jan–Dec " + r.profile.year + ". Original retrieval parameters are not independently verified.");
+        const record=S.hourly();
+        const warning=S.config().dataSource==="hourly"&&!r.profile.hourly?" Hourly archive unavailable: "+record.error+"; using original monthly Standard fallback.":record.warning&&r.profile.hourly?" "+record.warning:"";
+        showStatus(modelName(r.config)+" model · "+sourceText(r)+warning);
         const announcement = document.createElement("span");
         announcement.className = "sr-only";
         announcement.textContent = " Annual estimate: " + number(r.annual) + " kilowatt-hours.";
         $("page-status").append(announcement);
       }
-      node.hidden = false;
+      node.hidden = false; syncCharts();
     } catch (error) {
       node.hidden = true;
       if (page !== "optimization.html") node.replaceChildren();
-      showStatus(error.message + " Correct the inputs on the estimator page.", true);
+      destroyDetachedCharts();
+      const waiting=error.message.startsWith("Loading");
+      showStatus(error.message+(waiting?"":" Correct the inputs or source on the estimator page."), !waiting);
       if (page !== "estimator.html" && page !== "weather-locations.html") {
         const link = document.createElement("a");
         link.href = "estimator.html"; link.dataset.nav = ""; link.textContent = " Edit inputs";
@@ -230,7 +328,16 @@
       }
     }
   }
+  function ensureExternal(main,refreshArchive=false,refreshCurrent=false){
+    if(!S.data().profiles){render();return;}
+    const jobs=[];
+    if(S.config().dataSource==="hourly")jobs.push(S.getHourly(refreshArchive));
+    if(main.dataset.page==="weather-locations.html")jobs.push(S.getCurrent(refreshCurrent));
+    render();
+    for(const job of jobs)job.then(()=>{if(main.isConnected)render();});
+  }
   function init() {
+    destroyDetachedCharts();
     const main = document.querySelector("main[data-page]");
     const page = main.dataset.page;
     if (!resultIds[page]) return;
@@ -239,11 +346,12 @@
     if ($("comparison-inputs")) renderCases();
     const loading = S.load();
     render();
-    loading.then(() => { if (main.isConnected) render(); });
+    loading.then(() => { if (main.isConnected) ensureExternal(main); });
   }
   function setAndRender(patch, sync = false) {
     S.setConfig(patch); if (sync) syncConfig(); else syncExtras();
-    render();
+    if("city" in patch||"model" in patch||"dataSource" in patch)ensureExternal(document.querySelector("main[data-page]"));
+    else render();
   }
   document.addEventListener("input", event => {
     const el = event.target;
@@ -258,7 +366,7 @@
   });
   document.addEventListener("change", event => {
     const el = event.target;
-    if (el.matches("select[data-config]")) setAndRender({[el.dataset.config]:el.value});
+    if (el.matches("select[data-config]")) setAndRender({[el.dataset.config]:el.value},true);
     else if (el.id === "watt-preset") {
       if (el.value === "custom") { $("watts").focus(); $("watts").select(); }
       else setAndRender({ watts:Number(el.value) },true);
@@ -273,9 +381,16 @@
     if (!button || button.disabled) return;
     if (button.dataset.direction) setAndRender({direction:button.dataset.direction},true);
     else if (button.dataset.tilt !== undefined) setAndRender({tilt:Number(button.dataset.tilt)},true);
-    else if (button.id === "optimal-tilt" && S.data().profiles) {
-      setAndRender({tilt:Math.min(90,Math.abs(S.data().profiles[S.config().city].latitude))},true);
-    } else if (button.id === "optimal-direction") setAndRender({direction:"South"},true);
+    else if (button.id === "optimal-tilt" || button.id === "optimal-direction") {
+      try{
+        const r=S.result(), best=M.optimize(r.config,r.profile).find(x=>button.id==="optimal-direction" || x.config.direction===r.config.direction);
+        if(button.id==="optimal-tilt")setAndRender({tilt:best.config.tilt},true);
+        else {
+          const bestAtTilt=M.compare(r.config,r.profile,M.directions.map(direction=>({tilt:r.config.tilt,direction}))).sort((a,b)=>b.annual-a.annual)[0];
+          setAndRender({direction:bestAtTilt.config.direction},true);
+        }
+      }catch(err){showStatus(err.message,true);}
+    }
     else if (button.id === "reset-config") { S.resetConfig(); syncConfig(); render(); }
     else if (button.id === "add-case") {
       const cases=S.cases(); if(cases.length<10) { const c=S.config(); cases.push({tilt:c.tilt,direction:c.direction});
@@ -284,7 +399,11 @@
       const cases=S.cases(); if(cases.length>2) {cases.splice(Number(button.dataset.removeCase),1);S.setCases(cases);renderCases();render();$("add-case").focus();}
     } else if ((button.id === "refresh-weather" || button.id === "retry-data")) {
       const main = document.querySelector("main[data-page]"); const loading = S.load(true); render();
-      loading.then(()=>{if(main.isConnected)render();});
+      loading.then(()=>{if(main.isConnected)ensureExternal(main);});
+    } else if(button.id==="refresh-archive"){
+      S.setConfig({dataSource:"hourly"});syncConfig();ensureExternal(document.querySelector("main[data-page]"),true,false);
+    } else if(button.id==="refresh-current"){
+      ensureExternal(document.querySelector("main[data-page]"),false,true);
     } else if (button.dataset.chartLabel) {
       const group=button.closest(".chart-block");
       group.querySelectorAll("[data-chart-label]").forEach(b=>b.setAttribute("aria-pressed",String(b===button)));

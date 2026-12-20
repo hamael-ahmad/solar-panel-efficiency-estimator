@@ -1,11 +1,9 @@
-/* Milestone 6: the existing Standard equations, applied to the supplied local
-   dataset so page interactions produce real, reproducible results. Full
-   source selection, hourly Advanced model and API integration follow in M7. */
+/* Shared Standard and approved hourly Advanced model result formatting. */
 (function (root, factory) {
-  const api = factory();
+  const api = factory(typeof module === "object" && module.exports ? require("./advanced.js") : root.SolarAdvanced);
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.SolarModel = api;
-})(typeof window !== "undefined" ? window : globalThis, function () {
+})(typeof window !== "undefined" ? window : globalThis, function (A) {
   "use strict";
   const cities = Object.freeze(["Karachi", "Lahore", "Islamabad", "Quetta", "Peshawar", "Bagh (AJK)", "Multan", "Faisalabad"]);
   const directions = Object.freeze(["North", "Northeast", "East", "Southeast", "South", "Southwest", "West", "Northwest"]);
@@ -13,7 +11,7 @@
     South: 1, Southwest: .95, West: .80, Northwest: .60 });
   const months = Object.freeze(["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]);
   const defaults = Object.freeze({ city: "Islamabad", watts: 550, count: 10,
-    tilt: 34, direction: "South", pr: .85, tariff: 50, model: "standard" });
+    tilt: 34, direction: "South", pr: .85, tariff: 50, model: "standard", dataSource: "monthly" });
   const CO2_FACTOR = .278;
   const header = "city,latitude,longitude,month,peak_sun_hours,radiation_mj_m2_day,avg_temp_c,avg_sunshine_hours,avg_cloud_cover,period,source";
   function numeric(value, label, min, max, integer = false) {
@@ -57,7 +55,7 @@
   function validate(config) {
     if (!cities.includes(config.city)) throw Error("Select a supported city.");
     if (!directions.includes(config.direction)) throw Error("Select a compass direction.");
-    if (config.model !== "standard") throw Error("Advanced calculations require the hourly dataset and are not available yet.");
+    if (!["standard", "advanced"].includes(config.model)) throw Error("Select a valid calculation model.");
     return { ...config, watts: numeric(config.watts, "Panel wattage (W)", 50, 1000),
       count: numeric(config.count, "Panel quantity", 1, 100, true),
       tilt: numeric(config.tilt, "Tilt (°)", 0, 90),
@@ -75,14 +73,19 @@
     const capacity = c.watts * c.count / 1000;
     const tiltFactor = Math.min(1, Math.max(0, Math.cos((c.tilt - Math.abs(profile.latitude)) * Math.PI / 180)));
     const directionFactor = factors[c.direction];
+    const advanced = c.model === "advanced";
+    if (advanced && !profile.hourly) throw Error("Advanced requires a complete validated hourly trace.");
+    const poa = advanced ? A.monthPOA(profile, c.tilt, c.direction) : null;
     const monthData = profile.rows.map((r, i) => ({ month: months[i], days: days[i], ...r,
-      energy: capacity * r.psh * tiltFactor * directionFactor * c.pr * days[i] }));
+      poa: poa ? poa[i] : null,
+      energy: advanced ? capacity * poa[i] * c.pr : capacity * r.psh * tiltFactor * directionFactor * c.pr * days[i] }));
     const annual = monthData.reduce((sum, row) => sum + row.energy, 0);
     const weightedPSH = monthData.reduce((sum, row) => sum + row.psh * row.days, 0) / totalDays;
     const best = monthData.reduce((a, b) => b.energy > a.energy ? b : a);
     const worst = monthData.reduce((a, b) => b.energy < a.energy ? b : a);
     return { config: c, profile, capacity, tiltFactor, directionFactor, weightedPSH,
-      relativeYield: tiltFactor * directionFactor * c.pr * 100,
+      relativeYield: advanced ? (weightedPSH > 0 ? poa.reduce((a,b)=>a+b,0)/(weightedPSH*totalDays)*c.pr*100 : 0) : tiltFactor * directionFactor * c.pr * 100,
+      annualPOA: advanced ? poa.reduce((a,b)=>a+b,0) : null,
       days: totalDays, monthData, annual, daily: annual / totalDays, monthly: annual / 12,
       annualSavings: annual * c.tariff, monthlySavings: annual / 12 * c.tariff,
       annualCO2: annual * CO2_FACTOR, best, worst };
@@ -90,7 +93,8 @@
   function optimize(config, profile) {
     validate(config);
     const tilt = Math.min(90, Math.abs(profile.latitude));
-    const rows = directions.map(direction => calculate({ ...config, direction, tilt }, profile));
+    const geometries = config.model === "advanced" ? A.optimalGeometries(profile) : directions.map(direction=>({direction,tilt}));
+    const rows = geometries.map(g => calculate({ ...config, direction:g.direction, tilt:g.tilt }, profile));
     return rows.sort((a, b) => b.annual - a.annual);
   }
   function compare(config, profile, cases) {

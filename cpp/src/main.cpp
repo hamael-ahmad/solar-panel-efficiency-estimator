@@ -22,13 +22,13 @@ int main(int argc, char* argv[]) {
          << NUM_WEATHER << " weather presets, "
          << MAX_CONFIGS << " configuration slots.\n";
     cout << " Calculation engine ready. Verify with: ./run.sh --test\n";
-    cout << " Standard model ready. Try demo mode from menu 9.\n";
+    cout << " Standard model ready. Menu 11 compares paired Standard and Advanced.\n";
 
     int choice = -1;
 
     while (choice != 0) {
         printMenu();
-        choice = readInt(" Enter choice: ", 0, 10);
+        choice = readInt(" Enter choice: ", 0, 12);
 
         switch (choice) {
             case 1:
@@ -60,6 +60,12 @@ int main(int argc, char* argv[]) {
                 break;
             case 10:
                 runPerformanceSettings(analysis);
+                break;
+            case 11:
+                runPairedEstimate();
+                break;
+            case 12:
+                runTariffSettings();
                 break;
             case 0:
                 cout << "\n Goodbye!\n";

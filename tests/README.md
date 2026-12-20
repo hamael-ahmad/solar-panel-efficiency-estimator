@@ -85,3 +85,40 @@ custom cases, reload/error handling, report input escaping and state reset.
 Neither Chromium suite could be executed here because the actual Chromium
 binary was missing. These scripts are syntax-checked but not claimed as
 passing browser tests. Manual browser review remains necessary.
+
+
+## Milestone 7 verification
+
+From repo root:
+
+```bash
+./cpp/build.sh
+g++ -std=c++17 -O2 -Wall -Wextra -pedantic -Icpp/include tests/cpp/advanced_parity.cpp cpp/src/advanced_engine.cpp cpp/src/solar_engine.cpp cpp/src/weather_data.cpp cpp/src/input.cpp -o cpp/bin/advanced_parity
+node tests/web/advanced_test.js "$PWD/cpp/bin/advanced_parity"
+node tests/web/benchmark_test.js
+node tests/web/model_test.js
+node tests/web/session_test.js
+python3 tests/web/foundation_static.py
+```
+
+The advanced parity driver checks actual pinned 2025 data, 320 configurations
+and both models, 7,680 monthly results, illustrative value/CO2, flat identity,
+synthetic benchmarks, all eight city optima, invalid trace rejection and
+zero PR. The Python browser tests now ran with a test-only Chromium 131
+executable (not distributed with this project). Run:
+
+```bash
+python3 tests/web/foundation_browser.py
+python3 tests/web/interactive_browser.py
+python3 tests/web/advanced_browser.py
+```
+
+Use CHROMIUM_PATH if your installed Chromium is not the Playwright default.
+Foundation tests check seven direct pages, history, downloads, 320–1440px,
+text enlargement and both themes. Interactive tests verify real local
+monthly data and UI interactions. Advanced browser tests use actual
+checksum-verified bundled hourly data and Chart.js, and mock external
+responses for deterministic API success/failure and fallback handling.
+Direct non-browser Open-Meteo downloads succeeded; unmocked browser fetch
+failed in this development network. The mock is test-only; production
+never invents current or historical weather.

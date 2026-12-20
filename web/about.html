@@ -9,7 +9,10 @@
   <link rel="stylesheet" href="css/main.css">
   <link rel="stylesheet" href="css/components.css">
   <script src="js/state.js" defer></script>
+  <script src="js/advanced.js" defer></script>
   <script src="js/model.js" defer></script>
+  <script src="js/weather-api.js" defer></script>
+  <script src="assets/vendor/chart.umd.min.js" defer></script>
   <script src="js/session.js" defer></script>
   <script src="js/app.js" defer></script>
   <script src="js/pages.js" defer></script>
@@ -48,8 +51,8 @@
           <p>The cosine is clamped to 0–1 and evaluated in degrees. Annual generation is the sum of 12 months; average daily = annual ÷ year days; average monthly = annual ÷ 12. The relative yield coefficient is not physical module efficiency. Under this simplified model, the optimum is absolute latitude and South.</p>
         </article>
         <article class="card">
-          <h2>Advanced methodology (approved; not implemented)</h2>
-          <p>Hourly solar geometry and isotropic plane-of-array transposition will combine direct, diffuse sky and ground-reflected irradiance and use albedo 0.20. A valid comparison must use both models on the same period and compatible irradiance data. The current monthly dataset lacks the hourly direct/diffuse inputs required.</p>
+          <h2>Advanced methodology — hourly isotropic POA</h2>
+          <p>Hourly solar geometry and isotropic plane-of-array transposition combines direct, diffuse sky and ground-reflected irradiance and use albedo 0.20. A valid comparison must use both models on the same period and compatible irradiance data. The supplied monthly CSV alone lacks these inputs; the verified 2025 ERA5 archive provides them for paired-model calculations.</p>
           <div class="formula-block">POA = direct + sky diffuse + ground reflected</div>
         </article>
         <article class="card">

@@ -24,6 +24,7 @@ def visit(page, path):
 def check(browser, base):
     context = browser.new_context(viewport={"width":1440,"height":1000}, color_scheme="light")
     page = context.new_page()
+    page.route("https://api.open-meteo.com/**",lambda route:route.abort())
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(base)
@@ -61,6 +62,7 @@ def check(browser, base):
     visit(page,"monthly-analysis.html")
     expect(metric(page,"Annual production")).to_contain_text("7,926.30")
     expect(page.locator("#monthly-results tbody tr")).to_have_count(12)
+    page.locator("#monthly-results .chart-access summary").click()
     first_bar = page.locator("#monthly-results .chart-bar").first
     first_bar.click()
     expect(first_bar).to_have_attribute("aria-pressed","true")

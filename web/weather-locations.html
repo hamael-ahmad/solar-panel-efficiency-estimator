@@ -9,7 +9,10 @@
   <link rel="stylesheet" href="css/main.css">
   <link rel="stylesheet" href="css/components.css">
   <script src="js/state.js" defer></script>
+  <script src="js/advanced.js" defer></script>
   <script src="js/model.js" defer></script>
+  <script src="js/weather-api.js" defer></script>
+  <script src="assets/vendor/chart.umd.min.js" defer></script>
   <script src="js/session.js" defer></script>
   <script src="js/app.js" defer></script>
   <script src="js/pages.js" defer></script>
@@ -39,14 +42,16 @@
             <option>Faisalabad</option>
           </select>
         </div>
-        <div class="filter-summary" id="weather-location">
-        </div>
+        <div class="filter-summary" id="weather-location"></div>
+        <div class="field"><label for="weather-source">Historical source</label><select id="weather-source" data-config="dataSource"><option value="monthly">Original monthly CSV</option><option value="hourly">2025 hourly ERA5</option></select></div>
         <button type="button" id="refresh-weather" class="button primary">Reload historical data</button>
+        <button type="button" id="refresh-current" class="button secondary">Refresh current weather</button>
+        <button type="button" id="refresh-archive" class="button secondary">Refresh hourly archive</button>
       </div>
-      <section class="card current-weather">
+      <section class="card current-weather" id="current-weather">
         <h2>Current weather</h2>
-        <p>Live Open-Meteo requests are not connected at this milestone. Current temperature, cloud cover and other live conditions are unavailable.</p>
-        <p class="muted">API status: not connected. The historical dataset below is not a live-weather substitute.</p>
+        <p>Loading current weather from Open-Meteo…</p>
+        <p class="muted">Current conditions are separate from energy calculations.</p>
       </section>
       <div id="page-status" class="notice" role="status" aria-live="polite">Loading historical data…</div>
       <div id="weather-results" class="stack" hidden>

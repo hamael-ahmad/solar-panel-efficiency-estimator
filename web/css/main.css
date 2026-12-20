@@ -40,8 +40,8 @@ p:last-child { margin-bottom: 0; }
 .skip-link:focus { transform: translateY(0); }
 main:focus { outline: none; }
 main:focus-visible { outline: 2px solid var(--focus); outline-offset: -3px; }
-@media (max-width: 42rem) { .grid.two { grid-template-columns: 1fr; } }
+@media (max-width: 42rem) { .grid.two { grid-template-columns: minmax(0,1fr); } }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto !important; }
-  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  *, *::before, *::after { animation-duration: .01ms !important; transition: none !important; }
 }

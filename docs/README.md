@@ -13,3 +13,5 @@ The approved mathematical specification is in [MILESTONE_4_APPROVED.md](MILESTON
 The shared web foundation and its verification status are in [MILESTONE_5.md](MILESTONE_5.md).
 
 The interactive pages, model preview, deferred features and tests are documented in [MILESTONE_6.md](MILESTONE_6.md).
+
+The implemented hourly model and actual acquired data, benchmark and browser QA are documented in [MILESTONE_7.md](MILESTONE_7.md).

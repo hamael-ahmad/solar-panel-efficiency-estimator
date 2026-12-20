@@ -177,3 +177,13 @@
   .metric-value { font-size: 1.45rem; }
   .card { padding: 1rem; }
 }
+.chart-canvas { position:relative; width:100%; height:clamp(14rem, 35vw, 22rem); margin-bottom: .7rem; min-width:0; }
+.chart-access > summary { cursor:pointer; font-size:.86rem; font-weight:650; color:var(--link); margin:.45rem 0; }
+.chart-access[open] { padding-bottom:.4rem; }
+/* Explicit zero-minimum grid tracks avoid min-content overflow from charts
+   and data tables on very narrow or enlarged-text screens. */
+.results-column { grid-template-columns: minmax(0,1fr); }
+.chart-canvas, .table-scroll, .notice { min-width:0; max-width:100%; overflow-wrap:anywhere; }
+.chart-canvas canvas { max-width:100%; }
+@media(max-width:58rem) { .workspace-grid { grid-template-columns:minmax(0,1fr); } }
+@media(max-width:40rem) { .filter-bar, .comparison-row { grid-template-columns:minmax(0,1fr); } }

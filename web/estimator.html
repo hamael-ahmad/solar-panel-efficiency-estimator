@@ -9,7 +9,10 @@
   <link rel="stylesheet" href="css/main.css">
   <link rel="stylesheet" href="css/components.css">
   <script src="js/state.js" defer></script>
+  <script src="js/advanced.js" defer></script>
   <script src="js/model.js" defer></script>
+  <script src="js/weather-api.js" defer></script>
+  <script src="assets/vendor/chart.umd.min.js" defer></script>
   <script src="js/session.js" defer></script>
   <script src="js/app.js" defer></script>
   <script src="js/pages.js" defer></script>
@@ -46,8 +49,17 @@
               <label for="model">Calculation model</label>
               <select id="model" data-config="model">
                 <option value="standard">Standard — monthly data</option>
-                <option value="advanced" disabled>Advanced — available at Milestone 7</option>
-              </select><span class="help">Advanced requires verified hourly irradiance. No comparison is shown until it is available.</span>
+                <option value="advanced">Advanced — hourly POA</option>
+              </select><span class="help">Both models can use the same verified hourly ERA5 data for fair comparison.</span>
+            </div>
+            <div class="field">
+              <label for="data-source">Historical data source</label>
+              <select id="data-source" data-config="dataSource">
+                <option value="monthly">Original monthly CSV (Standard only)</option>
+                <option value="hourly">2025 ERA5 hourly (paired models)</option>
+              </select>
+              <button type="button" id="refresh-archive" class="button secondary small">Refresh hourly archive from API</button>
+              <span id="archive-status" class="help" role="status"></span>
             </div>
             <div class="field">
               <label for="watt-preset">Panel wattage preset</label>

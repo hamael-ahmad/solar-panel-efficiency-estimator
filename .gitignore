@@ -19,3 +19,6 @@ Thumbs.db
 /cpp/bin/
 /cpp/runtime/
 __pycache__/
+
+# Optional independent hourly retrieval scratch
+/hourly-download/

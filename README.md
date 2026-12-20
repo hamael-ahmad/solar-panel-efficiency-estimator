@@ -4,19 +4,23 @@
 
 Team: Hamail Ahmad, Manahil Fatima and Zaib Fatima.
 
-Two independent educational applications are planned: a C++ console estimator
+The project contains two independent educational applications: a C++ console estimator
 and a static browser application that use the same approved mathematical models.
 
 ## Status
 
-Milestone 6 — interactive web pages and shared Standard-model previews. The
-improved modular C++ console (v1.1) remains unchanged. The web app calculates
-actual Standard estimates from the supplied 2025 monthly CSV, with editable
-configuration, monthly charts/tables, optimization, historical weather and
-a report preview. Full source integration, Advanced model, Chart.js, and
-exports are outstanding; the website is not yet deployed.
+Milestone 7 — approved hourly Advanced model, verified ERA5 archive,
+paired Standard comparison and Chart.js integration. Both independent
+applications can calculate on actual bundled 2025 data (70,080 validated
+hourly intervals for eight cities). Original monthly Standard data and
+legacy console flows remain available. The web frontend connects Open-Meteo
+current and historical APIs with explicit fallback/error states. Actual API
+downloads succeeded, but unmocked fetch from the test browser was blocked
+by the development environment; browser response handling is tested and
+offline historical calculations work. PDF, general CSV import/export, PNG
+downloads and deployment remain future milestones.
 
-## Run the interactive browser preview
+## Run the interactive browser app
 
 From the repository root (Python 3):
 
@@ -26,7 +30,9 @@ python3 -m http.server 8000 --directory web
 
 On Windows, use `py -m http.server 8000 --directory web`. Open
 `http://localhost:8000/` in a browser. No JavaScript package installation or
-C++ executable is needed. See [web/README.md](web/README.md) for details.
+C++ executable is needed. Select Advanced or the 2025 hourly source to compare
+both models on the same verified ERA5 data. A current-weather request is
+separate; offline energy results remain available. See [web/README.md](web/README.md) for details.
 
 ## Run the console
 
@@ -50,7 +56,7 @@ From the repository root with `g++` on PATH:
 
 ```powershell
 New-Item -ItemType Directory -Force cpp/bin, cpp/runtime
-g++ -std=c++17 -Wall -Wextra -pedantic -Icpp/include cpp/src/main.cpp cpp/src/solar_engine.cpp cpp/src/engine_self_test.cpp cpp/src/weather_data.cpp cpp/src/input.cpp cpp/src/console_ui.cpp cpp/src/reports.cpp -o cpp/bin/solar_estimator.exe
+g++ -std=c++17 -Wall -Wextra -pedantic -Icpp/include cpp/src/main.cpp cpp/src/solar_engine.cpp cpp/src/advanced_engine.cpp cpp/src/engine_self_test.cpp cpp/src/weather_data.cpp cpp/src/input.cpp cpp/src/console_ui.cpp cpp/src/reports.cpp -o cpp/bin/solar_estimator.exe
 if (!(Test-Path cpp/runtime/weather_monthly.csv)) {
     Copy-Item data/weather_monthly.csv cpp/runtime/weather_monthly.csv
 }
@@ -60,7 +66,7 @@ Push-Location cpp/runtime
 Pop-Location
 ```
 
-Alternatively compile all seven `.cpp` files under `cpp/src/` in a C++17
+Alternatively compile all eight `.cpp` files under `cpp/src/` in a C++17
 console project in an IDE, add `cpp/include/` to the compiler include path,
 and set the program working directory to `cpp/runtime/` containing a copy of
 `data/weather_monthly.csv`. Windows instructions are provided for convenience;
@@ -91,13 +97,18 @@ dataset.
 8. Formulas and help
 9. Viva demonstration mode
 10. Performance ratio setting (0–1, default 0.85; recalculates latest analysis)
+11. Paired Standard/Advanced estimate and integer-grid Advanced optimum
+12. Illustrative tariff setting (0–10000 PKR/kWh; default 50)
 0. Exit
 
 Eight offline city profiles: Karachi, Lahore, Islamabad, Quetta, Peshawar,
 Bagh (AJK), Multan and Faisalabad. Manual weather factors are reference only
-in v1.0. Live API access, financial and CO₂
-estimates, and an Advanced model are not yet implemented in the console.
-The browser preview includes the approved illustrative value and CO₂ estimates.
+in v1.0. The console uses the verified bundled ERA5 CSV files in menu 11 without
+calling any API. Both applications include the approved illustrative tariff
+and CO₂ factor. Menu 11 reports a separate paired analysis, leaving the
+legacy menu-1 latest-analysis/report workflow unchanged; no mixed-source
+comparison is made. To run the binary from a nonstandard working directory,
+set SOLAR_HOURLY_DIR to the absolute path of data/hourly.
 
 ## Repository structure
 
@@ -129,6 +140,7 @@ Headers in `cpp/include/` define the interfaces and data structures.
 - [Approved mathematical specification](docs/MILESTONE_4_APPROVED.md)
 - [Frontend foundation](docs/MILESTONE_5.md)
 - [Interactive pages and verification](docs/MILESTONE_6.md)
+- [Hourly model, data sources and verification](docs/MILESTONE_7.md)
 
 Historical documentation and screenshots have been kept unchanged; some
 commands and file paths in those documents refer to the old v1.0 structure.
@@ -147,4 +159,4 @@ solar data is labelled Open-Meteo (2025); its exact retrieval parameters still
 need verification. The original simplified tilt/direction factors remain intentionally unchanged,
 while daily averages now use calendar day weighting. Imported CSV timestamps
 and sources are labels, not independent verification of data provenance. The
-Advanced calculation model was approved in Milestone 4 and is pending implementation.
+Advanced model uses the approved hourly isotropic POA method, verified ERA5 reanalysis, and a fixed albedo of 0.20. It is educational, not measured PV or a professional yield study.

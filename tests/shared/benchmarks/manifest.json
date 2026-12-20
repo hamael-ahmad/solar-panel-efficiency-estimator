@@ -1,0 +1,32 @@
+{
+  "source": "Open-Meteo ERA5 global_tilted_irradiance, Islamabad, calendar 2025",
+  "benchmarks": [
+    {
+      "file": "flat.json",
+      "tilt": 0,
+      "direction": "North",
+      "openMeteoAzimuth": 180,
+      "requestURL": "https://archive-api.open-meteo.com/v1/archive?latitude=33.6844&longitude=73.04329&start_date=2025-01-01&end_date=2026-01-01&hourly=shortwave_radiation,global_tilted_irradiance&timezone=Asia%2FKarachi&models=era5&tilt=0&azimuth=180",
+      "retrievedAt": "2026-12-20T11:40:51.190925+00:00",
+      "sha256": "3afbf88e24082dab87b1156d42194c7dec86fc2a312f09b06a4e208b89f744de"
+    },
+    {
+      "file": "south.json",
+      "tilt": 34,
+      "direction": "South",
+      "openMeteoAzimuth": 0,
+      "requestURL": "https://archive-api.open-meteo.com/v1/archive?latitude=33.6844&longitude=73.04329&start_date=2025-01-01&end_date=2026-01-01&hourly=shortwave_radiation,global_tilted_irradiance&timezone=Asia%2FKarachi&models=era5&tilt=34&azimuth=0",
+      "retrievedAt": "2026-12-20T11:40:51.318924+00:00",
+      "sha256": "719ed9c2f62d72540956f49531c6b77a7e5f8c814e7c249d8e86f3caca982144"
+    },
+    {
+      "file": "east.json",
+      "tilt": 34,
+      "direction": "East",
+      "openMeteoAzimuth": -90,
+      "requestURL": "https://archive-api.open-meteo.com/v1/archive?latitude=33.6844&longitude=73.04329&start_date=2025-01-01&end_date=2026-01-01&hourly=shortwave_radiation,global_tilted_irradiance&timezone=Asia%2FKarachi&models=era5&tilt=34&azimuth=-90",
+      "retrievedAt": "2026-12-20T11:40:51.010926+00:00",
+      "sha256": "91a8d5f8b4570555752d365f8a787ebe86edb11f4f48644f2deca0bd6fc04afc"
+    }
+  ]
+}

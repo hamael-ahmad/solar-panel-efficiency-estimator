@@ -13,3 +13,6 @@ void runDemo(Analysis& analysis);
 void runPerformanceSettings(Analysis& analysis);
 bool requireAnalysis(const Analysis& analysis);
 std::string shortenedName(const std::string& name, int width);
+
+void runPairedEstimate();
+void runTariffSettings();

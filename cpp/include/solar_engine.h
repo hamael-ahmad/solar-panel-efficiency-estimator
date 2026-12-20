@@ -31,7 +31,7 @@ struct Result {
     double dailyKWh{};
     double monthlyKWh[NUM_MONTHS]{};
     double annualKWh{};
-    double relativeYield{}; // percent of horizontal reference before losses
+    double relativeYield{}; // percentage of horizontal reference, including PR
 };
 
 struct Analysis {
