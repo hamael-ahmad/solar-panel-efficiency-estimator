@@ -9,7 +9,10 @@
   <link rel="stylesheet" href="css/main.css">
   <link rel="stylesheet" href="css/components.css">
   <script src="js/state.js" defer></script>
+  <script src="js/model.js" defer></script>
+  <script src="js/session.js" defer></script>
   <script src="js/app.js" defer></script>
+  <script src="js/pages.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -17,15 +20,67 @@
   <noscript><nav class="container" aria-label="Main navigation"><a href="index.html">Home</a> · <a href="estimator.html">Estimator</a> · <a href="monthly-analysis.html">Monthly analysis</a> · <a href="optimization.html">Optimization</a> · <a href="weather-locations.html">Weather</a> · <a href="reports.html">Reports</a> · <a href="about.html">About</a></nav></noscript>
   <div class="navigation-feedback" id="navigation-feedback" role="status" aria-live="polite" hidden><div class="container"></div></div>
   <main id="main-content" data-page="about.html" tabindex="-1">
-<div class="container page-layout">
-  <header class="page-header"><h1>About the project</h1><p class="lede">An educational solar energy estimation application developed by students of NUST SEECS.</p></header>
-  <section class="grid two" aria-label="Project information">
-    <article class="card"><h2>Purpose</h2><p>Explore how solar panel capacity, orientation and sunlight influence estimated energy generation. Results are indicative estimates, not a site-specific engineering assessment.</p></article>
-    <article class="card"><h2>Two calculation models</h2><p>Standard uses the original simplified methodology. Advanced will use time-dependent solar geometry and plane-of-array irradiance. Both use the same performance ratio.</p></article>
-    <article class="card"><h2>Data &amp; assumptions</h2><p>Historical 2025 weather records are attributed to Open-Meteo. The approved Advanced method uses hourly irradiance inputs and a fixed ground albedo of 0.20.</p><a href="weather-locations.html" data-nav>View source and dataset information</a></article>
-    <article class="card"><h2>Project team</h2><ul><li>Hamail Ahmad</li><li>Manahil Fatima</li><li>Zaib Fatima</li></ul><p>National University of Sciences and Technology<br>School of Electrical Engineering and Computer Science</p></article>
-  </section>
-</div>
+    <div class="container page-layout">
+      <header class="page-header">
+        <h1>About the project</h1>
+        <p class="lede">Solar Panel Efficiency Estimator is an educational engineering tool developed at NUST SEECS.</p>
+      </header>
+      <div class="grid two">
+        <article class="card">
+          <h2>Purpose</h2>
+          <p>Explore how panel capacity, location, tilt and orientation affect estimated electricity generation. The tool provides transparent comparisons, not site-specific design advice.</p>
+          <a href="estimator.html" data-nav>Try the estimator</a>
+        </article>
+        <article class="card">
+          <h2>How it works</h2>
+          <ol>
+            <li>Choose a supported city and system capacity.</li>
+            <li>Set panel tilt, compass direction and performance ratio.</li>
+            <li>Use the historical solar resource to estimate monthly and annual energy.</li>
+          </ol>
+        </article>
+      </div>
+      <section class="section stack">
+        <article class="card">
+          <h2>Standard methodology</h2>
+          <p>The supplied monthly peak sun hours describe average daily solar energy. Capacity P is panel wattage × quantity ÷ 1000 (kW).</p>
+          <div class="formula-block">Eₘ (kWh) = P × PSHₘ × cos(tilt − |latitude|) × direction factor × PR × daysₘ</div>
+          <p>The cosine is clamped to 0–1 and evaluated in degrees. Annual generation is the sum of 12 months; average daily = annual ÷ year days; average monthly = annual ÷ 12. The relative yield coefficient is not physical module efficiency. Under this simplified model, the optimum is absolute latitude and South.</p>
+        </article>
+        <article class="card">
+          <h2>Advanced methodology (approved; not implemented)</h2>
+          <p>Hourly solar geometry and isotropic plane-of-array transposition will combine direct, diffuse sky and ground-reflected irradiance and use albedo 0.20. A valid comparison must use both models on the same period and compatible irradiance data. The current monthly dataset lacks the hourly direct/diffuse inputs required.</p>
+          <div class="formula-block">POA = direct + sky diffuse + ground reflected</div>
+        </article>
+        <article class="card">
+          <h2>Financial &amp; environmental estimates</h2>
+          <p>Indicative value = energy × editable example tariff (default 50 PKR/kWh). Avoided CO₂ = energy × 0.278 kg CO₂/kWh, the FY2024–25 generation estimate in IGCEP 2025–35 R2, section 6.10, p. 79. These assume all estimated generation displaces grid electricity, not guaranteed bill savings or exact avoided emissions.</p>
+        </article>
+        <article class="card">
+          <h2>Data sources &amp; limitations</h2>
+          <p>The supplied monthly data for 2025 is attributed to Open-Meteo Historical Weather API; exact original retrieval parameters are not independently verified. The Standard method does not physically simulate thermal effects, shading, detailed incidence geometry or inverter behavior. Do not apply an additional cloud penalty to historical solar radiation.</p>
+          <a href="weather-locations.html" data-nav>Explore the source data</a>
+        </article>
+      <article class="card">
+          <h2>References</h2>
+          <ul>
+            <li><a href="https://open-meteo.com/en/docs/historical-weather-api">Open-Meteo Historical Weather API</a></li>
+            <li><a href="https://pvpmc.sandia.gov/modeling-guide/1-weather-design-inputs/plane-of-array-poa-irradiance/">Sandia PVPMC plane-of-array irradiance guidance</a></li>
+            <li><a href="https://gml.noaa.gov/grad/solcalc/solareqns.PDF">NOAA general solar position equations</a></li>
+            <li><a href="https://www.nepra.org.pk/Admission%20Notices/2025/08%20Aug/IGCEP_2025-35_R2.pdf#page=128">IGCEP 2025–35 R2 generation carbon factor</a></li>
+          </ul>
+        </article>
+      </section>
+      <section class="card">
+        <h2>Project team</h2>
+        <ul>
+          <li>Hamail Ahmad</li>
+          <li>Manahil Fatima</li>
+          <li>Zaib Fatima</li>
+        </ul>
+        <p>National University of Sciences and Technology · School of Electrical Engineering and Computer Science</p>
+      </section>
+    </div>
   </main>
   <footer class="site-footer" data-site-footer></footer>
 </body>

@@ -9,22 +9,49 @@
   <link rel="stylesheet" href="css/main.css">
   <link rel="stylesheet" href="css/components.css">
   <script src="js/state.js" defer></script>
+  <script src="js/model.js" defer></script>
+  <script src="js/session.js" defer></script>
   <script src="js/app.js" defer></script>
+  <script src="js/pages.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to content</a>
   <header class="site-header" data-site-header></header>
-  <noscript><nav class="container" aria-label="Main navigation"><a href="index.html">Home</a> · <a href="estimator.html">Estimator</a> · <a href="monthly-analysis.html">Monthly analysis</a> · <a href="optimization.html">Optimization</a> · <a href="weather-locations.html">Weather</a> · <a href="reports.html">Reports</a> · <a href="about.html">About</a></nav></noscript>
+  <noscript><nav class="container" aria-label="Main navigation"><a href="index.html">Home</a> · <a href="estimator.html">Estimator</a> · <a href="monthly-analysis.html">Monthly analysis</a> · <a href="optimization.html">Optimization</a> · <a href="weather-locations.html">Weather</a> · <a href="reports.html">Reports</a> · <a href="about.html">About</a></nav><p class="container notice">JavaScript is required for interactive calculations and dashboards. Navigation and the historical CSV download remain available.</p></noscript>
   <div class="navigation-feedback" id="navigation-feedback" role="status" aria-live="polite" hidden><div class="container"></div></div>
   <main id="main-content" data-page="reports.html" tabindex="-1">
-<div class="container page-layout">
-  <header class="page-header"><h1>Reports &amp; data</h1><p class="lede">Access the historical dataset now; browser-generated estimation reports and chart exports will follow.</p></header>
-  <div class="notice" role="note"><p>PDF generation, CSV imports and calculated-result exports have not been implemented yet. The historical CSV download below is fully available.</p></div>
-  <section class="section grid two" aria-label="Reports and data resources">
-    <article class="card"><h2>Historical weather data</h2><p>Download the supplied 2025 complete monthly city dataset.</p><a class="button primary" href="data/weather_monthly.csv" download>Download CSV</a></article>
-    <article class="card"><h2>Estimation reports</h2><p>Future reports will identify capacity, calculation model, weather source, estimated production, assumptions and limitations.</p><a href="estimator.html" data-nav>Go to estimator</a></article>
-  </section>
-</div>
+    <div class="container page-layout">
+      <header class="page-header">
+        <h1>Reports &amp; data</h1>
+        <p class="lede">Review the current estimate and prepare temporary report details.</p>
+      </header>
+      <div class="workspace-grid">
+        <section class="card config-card">
+          <h2>Report details</h2>
+          <div class="stack">
+            <div class="field">
+              <label for="report-title">Report title</label>
+              <input id="report-title" type="text" maxlength="120" data-report="title">
+            </div>
+            <div class="field">
+              <label for="report-name">Prepared for (optional)</label>
+              <input id="report-name" type="text" maxlength="120" data-report="name"><span class="help">Stored only in this session.</span>
+            </div>
+            <a class="button secondary" href="estimator.html" data-nav>Edit estimation inputs</a>
+            <div class="section-divider">
+            </div>
+            <h2>Source data</h2>
+            <a class="button primary" href="data/weather_monthly.csv" download>Download historical CSV</a>
+            <p class="muted">PDF reports, imported CSV validation, calculated CSV exports and PNG chart downloads are planned for Milestone 8. The report preview uses the current real results.</p>
+          </div>
+        </section>
+        <section class="results-column">
+          <div id="page-status" class="notice" role="status" aria-live="polite">Loading historical data…</div>
+          <div id="report-preview" class="stack" hidden>
+          </div>
+        </section>
+      </div>
+    </div>
   </main>
   <footer class="site-footer" data-site-footer></footer>
 </body>

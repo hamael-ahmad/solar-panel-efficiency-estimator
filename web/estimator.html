@@ -9,22 +9,128 @@
   <link rel="stylesheet" href="css/main.css">
   <link rel="stylesheet" href="css/components.css">
   <script src="js/state.js" defer></script>
+  <script src="js/model.js" defer></script>
+  <script src="js/session.js" defer></script>
   <script src="js/app.js" defer></script>
+  <script src="js/pages.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to content</a>
   <header class="site-header" data-site-header></header>
-  <noscript><nav class="container" aria-label="Main navigation"><a href="index.html">Home</a> · <a href="estimator.html">Estimator</a> · <a href="monthly-analysis.html">Monthly analysis</a> · <a href="optimization.html">Optimization</a> · <a href="weather-locations.html">Weather</a> · <a href="reports.html">Reports</a> · <a href="about.html">About</a></nav></noscript>
+  <noscript><nav class="container" aria-label="Main navigation"><a href="index.html">Home</a> · <a href="estimator.html">Estimator</a> · <a href="monthly-analysis.html">Monthly analysis</a> · <a href="optimization.html">Optimization</a> · <a href="weather-locations.html">Weather</a> · <a href="reports.html">Reports</a> · <a href="about.html">About</a></nav><p class="container notice">JavaScript is required for interactive calculations and dashboards. Navigation and the historical CSV download remain available.</p></noscript>
   <div class="navigation-feedback" id="navigation-feedback" role="status" aria-live="polite" hidden><div class="container"></div></div>
   <main id="main-content" data-page="estimator.html" tabindex="-1">
-<div class="container page-layout">
-  <header class="page-header"><h1>Solar estimator</h1><p class="lede">Estimate potential energy production using location, rated capacity, panel tilt, orientation and performance ratio.</p></header>
-  <div class="notice" role="note"><p>The shared interface is ready. Interactive inputs and energy calculations will be added in the estimator implementation milestone.</p></div>
-  <section class="section grid two" aria-label="Estimator methodology">
-    <article class="card"><h2>Standard model</h2><p>Uses historical peak sun hours and simplified direction and tilt factors.</p><div class="formula-block">Energy = Capacity × PSH × tilt factor × direction factor × PR</div><a href="about.html" data-nav>Read the model assumptions</a></article>
-    <article class="card"><h2>Advanced model</h2><p>The approved hourly method combines direct, diffuse and ground-reflected light incident on the panel.</p><div class="formula-block">POA = direct + sky diffuse + ground reflected</div><a href="weather-locations.html" data-nav>Explore the required weather data</a></article>
-  </section>
-</div>
+    <div class="container page-layout">
+      <header class="page-header">
+        <h1>Solar estimator</h1>
+        <p class="lede">Configure your panels, then explore estimated production using the supplied 2025 solar dataset.</p>
+      </header>
+      <div class="workspace-grid">
+        <section class="card config-card" aria-labelledby="system-heading">
+          <h2 id="system-heading">System configuration</h2>
+          <div class="stack">
+            <div class="field">
+              <label for="city">City</label>
+              <select id="city" data-config="city">
+                <option>Karachi</option>
+                <option>Lahore</option>
+                <option>Islamabad</option>
+                <option>Quetta</option>
+                <option>Peshawar</option>
+                <option>Bagh (AJK)</option>
+                <option>Multan</option>
+                <option>Faisalabad</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="model">Calculation model</label>
+              <select id="model" data-config="model">
+                <option value="standard">Standard — monthly data</option>
+                <option value="advanced" disabled>Advanced — available at Milestone 7</option>
+              </select><span class="help">Advanced requires verified hourly irradiance. No comparison is shown until it is available.</span>
+            </div>
+            <div class="field">
+              <label for="watt-preset">Panel wattage preset</label>
+              <select id="watt-preset">
+                <option value="350">350 W</option>
+                <option value="450">450 W</option>
+                <option value="550">550 W</option>
+                <option value="650">650 W</option>
+                <option value="custom">Custom</option>
+              </select>
+            </div>
+            <div class="grid two compact-grid">
+              <div class="field">
+                <label for="watts">Panel wattage (W)</label>
+                <input id="watts" type="number" min="50" max="1000" step="any" data-config="watts" required>
+              </div>
+              <div class="field">
+                <label for="count">Panel quantity</label>
+                <input id="count" type="number" min="1" max="100" step="1" data-config="count" required>
+              </div>
+            </div>
+            <div class="capacity-display"><span>Installed capacity</span><strong id="capacity">—</strong>
+            </div>
+            <div class="section-divider">
+            </div>
+            <div class="field">
+              <label for="tilt">Panel tilt (°)</label>
+              <div class="preset-row">
+                <button type="button" class="button secondary small" data-tilt="0">0°</button>
+                <button type="button" class="button secondary small" data-tilt="15">15°</button>
+                <button type="button" class="button secondary small" data-tilt="30">30°</button>
+                <button type="button" class="button secondary small" data-tilt="45">45°</button>
+                <button type="button" class="button secondary small" id="optimal-tilt">Optimal</button>
+              </div>
+              <input id="tilt-slider" aria-label="Panel tilt slider (degrees)" type="range" min="0" max="90" step="any">
+              <input id="tilt" type="number" min="0" max="90" step="any" data-config="tilt" required>
+            </div>
+            <fieldset class="direction-field"><legend>Panel direction</legend>
+              <div class="compass" role="group" aria-label="Eight-direction compass">
+                <button type="button" class="compass-dir compass-0" data-direction="North" aria-pressed="false" aria-label="North">N</button>
+                <button type="button" class="compass-dir compass-1" data-direction="Northeast" aria-pressed="false" aria-label="Northeast">NE</button>
+                <button type="button" class="compass-dir compass-2" data-direction="East" aria-pressed="false" aria-label="East">E</button>
+                <button type="button" class="compass-dir compass-3" data-direction="Southeast" aria-pressed="false" aria-label="Southeast">SE</button>
+                <button type="button" class="compass-dir compass-4" data-direction="South" aria-pressed="false" aria-label="South">S</button>
+                <button type="button" class="compass-dir compass-5" data-direction="Southwest" aria-pressed="false" aria-label="Southwest">SW</button>
+                <button type="button" class="compass-dir compass-6" data-direction="West" aria-pressed="false" aria-label="West">W</button>
+                <button type="button" class="compass-dir compass-7" data-direction="Northwest" aria-pressed="false" aria-label="Northwest">NW</button>
+                <div class="compass-center" aria-hidden="true"><span class="compass-needle" id="compass-needle"></span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="direction">Direction dropdown</label>
+                <select id="direction" data-config="direction">
+                  <option>North</option>
+                  <option>Northeast</option>
+                  <option>East</option>
+                  <option>Southeast</option>
+                  <option>South</option>
+                  <option>Southwest</option>
+                  <option>West</option>
+                  <option>Northwest</option>
+                </select>
+              </div>
+              <button class="button secondary small" type="button" id="optimal-direction">Use optimal direction</button>
+            </fieldset>
+            <div class="field">
+              <label for="pr">Performance ratio (0–1)</label>
+              <input id="pr" type="number" min="0" max="1" step="any" data-config="pr" required><span class="help">Default 0.85. Accounts for simplified system losses.</span>
+            </div>
+            <div class="field">
+              <label for="tariff">Illustrative tariff (PKR/kWh)</label>
+              <input id="tariff" type="number" min="0" max="10000" step="any" data-config="tariff" required><span class="help">50 PKR/kWh is an example, not an official current tariff.</span>
+            </div>
+            <button type="button" class="button secondary" id="reset-config">Reset configuration</button>
+          </div>
+        </section>
+        <section class="results-column" aria-label="Estimated results">
+          <div id="page-status" class="notice" role="status" aria-live="polite">Loading historical data…</div>
+          <div id="estimator-results" class="stack" hidden>
+          </div>
+        </section>
+      </div>
+    </div>
   </main>
   <footer class="site-footer" data-site-footer></footer>
 </body>

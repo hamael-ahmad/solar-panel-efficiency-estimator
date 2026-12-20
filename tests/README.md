@@ -54,3 +54,34 @@ These are test-only tools; website visitors need no dependencies. The browser
 suite was prepared but could not run in the Milestone 5 development environment
 because Chromium's executable is missing. Run it and inspect layouts manually
 before declaring responsive/accessibility verification complete.
+
+
+## Milestone 6 interaction and calculation tests
+
+From the repository root:
+
+```bash
+node tests/web/model_test.js
+node tests/web/session_test.js
+python3 tests/web/foundation_static.py
+```
+
+The first test checks the five shared console vectors, all 64 city/direction
+combinations, zero cases, leap-year day counts, exact Standard optimization,
+comparison consistency and bad input/data rejection. The second checks
+deduplicated fetch, source-relative paths, retained in-memory state,
+validation failure, failed refresh/recovery and temporary report details.
+
+With a working Playwright Chromium installation (see above), run:
+
+```bash
+python3 tests/web/foundation_browser.py
+python3 tests/web/interactive_browser.py
+```
+
+The latter checks live user input, invalid-result hiding, synchronized compass,
+slider and presets, cross-page selections, real chart values, optimization and
+custom cases, reload/error handling, report input escaping and state reset.
+Neither Chromium suite could be executed here because the actual Chromium
+binary was missing. These scripts are syntax-checked but not claimed as
+passing browser tests. Manual browser review remains necessary.

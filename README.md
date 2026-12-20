@@ -9,13 +9,14 @@ and a static browser application that use the same approved mathematical models.
 
 ## Status
 
-Milestone 5 — frontend foundation and design system. The improved modular
-console (v1.1) remains unchanged. The mathematical specification was approved
-in Milestone 4. Seven HTML pages now share navigation, themes, flexible layout
-and accessibility styles. Interactive calculations and charts are not yet
-implemented; the website is not yet the finished estimator.
+Milestone 6 — interactive web pages and shared Standard-model previews. The
+improved modular C++ console (v1.1) remains unchanged. The web app calculates
+actual Standard estimates from the supplied 2025 monthly CSV, with editable
+configuration, monthly charts/tables, optimization, historical weather and
+a report preview. Full source integration, Advanced model, Chart.js, and
+exports are outstanding; the website is not yet deployed.
 
-## Preview the web foundation
+## Run the interactive browser preview
 
 From the repository root (Python 3):
 
@@ -95,7 +96,8 @@ dataset.
 Eight offline city profiles: Karachi, Lahore, Islamabad, Quetta, Peshawar,
 Bagh (AJK), Multan and Faisalabad. Manual weather factors are reference only
 in v1.0. Live API access, financial and CO₂
-estimates, and an Advanced model are not yet implemented.
+estimates, and an Advanced model are not yet implemented in the console.
+The browser preview includes the approved illustrative value and CO₂ estimates.
 
 ## Repository structure
 
@@ -126,6 +128,7 @@ Headers in `cpp/include/` define the interfaces and data structures.
 - [Console improvements and test report](docs/MILESTONE_3.md)
 - [Approved mathematical specification](docs/MILESTONE_4_APPROVED.md)
 - [Frontend foundation](docs/MILESTONE_5.md)
+- [Interactive pages and verification](docs/MILESTONE_6.md)
 
 Historical documentation and screenshots have been kept unchanged; some
 commands and file paths in those documents refer to the old v1.0 structure.

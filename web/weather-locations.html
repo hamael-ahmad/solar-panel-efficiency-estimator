@@ -9,22 +9,52 @@
   <link rel="stylesheet" href="css/main.css">
   <link rel="stylesheet" href="css/components.css">
   <script src="js/state.js" defer></script>
+  <script src="js/model.js" defer></script>
+  <script src="js/session.js" defer></script>
   <script src="js/app.js" defer></script>
+  <script src="js/pages.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to content</a>
   <header class="site-header" data-site-header></header>
-  <noscript><nav class="container" aria-label="Main navigation"><a href="index.html">Home</a> · <a href="estimator.html">Estimator</a> · <a href="monthly-analysis.html">Monthly analysis</a> · <a href="optimization.html">Optimization</a> · <a href="weather-locations.html">Weather</a> · <a href="reports.html">Reports</a> · <a href="about.html">About</a></nav></noscript>
+  <noscript><nav class="container" aria-label="Main navigation"><a href="index.html">Home</a> · <a href="estimator.html">Estimator</a> · <a href="monthly-analysis.html">Monthly analysis</a> · <a href="optimization.html">Optimization</a> · <a href="weather-locations.html">Weather</a> · <a href="reports.html">Reports</a> · <a href="about.html">About</a></nav><p class="container notice">JavaScript is required for interactive calculations and dashboards. Navigation and the historical CSV download remain available.</p></noscript>
   <div class="navigation-feedback" id="navigation-feedback" role="status" aria-live="polite" hidden><div class="container"></div></div>
   <main id="main-content" data-page="weather-locations.html" tabindex="-1">
-<div class="container page-layout">
-  <header class="page-header"><h1>Weather &amp; locations</h1><p class="lede">The historical solar resource and current weather describe different time periods. They must not be mixed in annual estimates.</p></header>
-  <div class="notice" role="note"><p>Live Open-Meteo retrieval and the hourly fallback dataset are planned for the API integration milestone. The original monthly CSV is already available locally.</p></div>
-  <section class="section grid two" aria-label="Weather data">
-    <article class="card"><h2>2025 local dataset</h2><p>96 monthly records: eight cities, twelve months per city. Includes peak sun hours, average radiation, temperature, sunshine duration and cloud cover.</p><a class="button secondary" href="data/weather_monthly.csv" download>Download historical CSV</a></article>
-    <article class="card"><h2>Supported locations</h2><ul class="city-list"><li>Karachi</li><li>Lahore</li><li>Islamabad</li><li>Quetta</li><li>Peshawar</li><li>Bagh (AJK)</li><li>Multan</li><li>Faisalabad</li></ul><p class="city-attribution">Attribution: Open-Meteo Historical Weather API (2025). Original retrieval parameters require independent verification.</p></article>
-  </section>
-</div>
+    <div class="container page-layout">
+      <header class="page-header">
+        <h1>Weather &amp; locations</h1>
+        <p class="lede">Explore the supplied historical solar resource. Present-day weather and historical observations are kept separate.</p>
+      </header>
+      <div class="filter-bar card">
+        <div class="field">
+          <label for="weather-city">City</label>
+          <select id="weather-city" data-config="city">
+            <option>Karachi</option>
+            <option>Lahore</option>
+            <option>Islamabad</option>
+            <option>Quetta</option>
+            <option>Peshawar</option>
+            <option>Bagh (AJK)</option>
+            <option>Multan</option>
+            <option>Faisalabad</option>
+          </select>
+        </div>
+        <div class="filter-summary" id="weather-location">
+        </div>
+        <button type="button" id="refresh-weather" class="button primary">Reload historical data</button>
+      </div>
+      <section class="card current-weather">
+        <h2>Current weather</h2>
+        <p>Live Open-Meteo requests are not connected at this milestone. Current temperature, cloud cover and other live conditions are unavailable.</p>
+        <p class="muted">API status: not connected. The historical dataset below is not a live-weather substitute.</p>
+      </section>
+      <div id="page-status" class="notice" role="status" aria-live="polite">Loading historical data…</div>
+      <div id="weather-results" class="stack" hidden>
+      </div>
+      <p class="section">
+      <a class="button secondary" href="data/weather_monthly.csv" download>Download supplied historical CSV</a>
+      </p>
+    </div>
   </main>
   <footer class="site-footer" data-site-footer></footer>
 </body>

@@ -11,3 +11,5 @@ For the current Standard model and improvements see [STANDARD_MODEL_V1_1.md](STA
 
 The approved mathematical specification is in [MILESTONE_4_APPROVED.md](MILESTONE_4_APPROVED.md).
 The shared web foundation and its verification status are in [MILESTONE_5.md](MILESTONE_5.md).
+
+The interactive pages, model preview, deferred features and tests are documented in [MILESTONE_6.md](MILESTONE_6.md).

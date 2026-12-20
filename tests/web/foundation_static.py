@@ -49,8 +49,16 @@ class Foundation(unittest.TestCase):
                 self.assertTrue(any(a.get("href") == "#main-content" for a in doc.find("a")))
                 ids = [attrs["id"] for _, attrs in doc.elements if "id" in attrs]
                 self.assertEqual(len(ids), len(set(ids)))
+                for label in doc.find("label"):
+                    self.assertIn(label["for"], ids)
+                labels = {label["for"] for label in doc.find("label")}
+                for control in doc.find("input") + doc.find("select"):
+                    self.assertTrue(control.get("id") in labels or bool(control.get("aria-label")),
+                                    f"Unlabelled input: {control}")
+                for img in doc.find("img"):
+                    self.assertTrue(img.get("alt"))
                 self.assertEqual([a["src"] for a in doc.find("script")],
-                                 ["js/state.js", "js/app.js"])
+                                 ["js/state.js", "js/model.js", "js/session.js", "js/app.js", "js/pages.js"])
                 self.assertEqual([a["href"] for a in doc.find("link")],
                                  ["css/themes.css", "css/main.css", "css/components.css"])
 
@@ -59,7 +67,7 @@ class Foundation(unittest.TestCase):
             doc = Page(WEB / file)
             links = [a.get("href", "") for a in doc.find("a")]
             self.assertTrue(set(PAGES).issubset(links), file)
-            for tag, key in (("a", "href"), ("script", "src"), ("link", "href")):
+            for tag, key in (("a", "href"), ("script", "src"), ("link", "href"), ("img", "src")):
                 for attrs in doc.find(tag):
                     href = attrs.get(key, "")
                     if href and not href.startswith(("#", "https://", "http://", "mailto:")):
