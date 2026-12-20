@@ -9,9 +9,23 @@ and a static browser application that use the same approved mathematical models.
 
 ## Status
 
-Milestone 3 — improved modular Standard console (v1.1). Missing tracked files
-were restored from Git in Milestone 2. Menu 10 adjusts the performance ratio.
-The web directory is a scaffold only; the Advanced model and website are later milestones.
+Milestone 5 — frontend foundation and design system. The improved modular
+console (v1.1) remains unchanged. The mathematical specification was approved
+in Milestone 4. Seven HTML pages now share navigation, themes, flexible layout
+and accessibility styles. Interactive calculations and charts are not yet
+implemented; the website is not yet the finished estimator.
+
+## Preview the web foundation
+
+From the repository root (Python 3):
+
+```bash
+python3 -m http.server 8000 --directory web
+```
+
+On Windows, use `py -m http.server 8000 --directory web`. Open
+`http://localhost:8000/` in a browser. No JavaScript package installation or
+C++ executable is needed. See [web/README.md](web/README.md) for details.
 
 ## Run the console
 
@@ -88,8 +102,8 @@ estimates, and an Advanced model are not yet implemented.
 ```text
 cpp/      C++ source, build/run scripts, reserved header directory
 data/     Canonical historical weather dataset and provenance notes
-web/      Reserved frontend directories and fallback data
-tests/    Shared baseline vectors and console migration smoke tests
+web/      Seven HTML pages, shared CSS/JS and fallback data
+tests/    Shared reference cases, console regressions and frontend checks
 docs/     Recovered guides, formulas, original report and screenshots
 ```
 
@@ -110,6 +124,8 @@ Headers in `cpp/include/` define the interfaces and data structures.
 - [Migration report](docs/MILESTONE_2.md)
 - [Current Standard model](docs/STANDARD_MODEL_V1_1.md)
 - [Console improvements and test report](docs/MILESTONE_3.md)
+- [Approved mathematical specification](docs/MILESTONE_4_APPROVED.md)
+- [Frontend foundation](docs/MILESTONE_5.md)
 
 Historical documentation and screenshots have been kept unchanged; some
 commands and file paths in those documents refer to the old v1.0 structure.
@@ -128,4 +144,4 @@ solar data is labelled Open-Meteo (2025); its exact retrieval parameters still
 need verification. The original simplified tilt/direction factors remain intentionally unchanged,
 while daily averages now use calendar day weighting. Imported CSV timestamps
 and sources are labels, not independent verification of data provenance. The
-Advanced calculation model is subject to a future approval milestone.
+Advanced calculation model was approved in Milestone 4 and is pending implementation.

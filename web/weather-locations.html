@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Educational solar energy estimation for eight Pakistani cities.">
+  <title>Weather &amp; locations | Solar Panel Efficiency Estimator</title>
+  <link rel="stylesheet" href="css/themes.css">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/components.css">
+  <script src="js/state.js" defer></script>
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <header class="site-header" data-site-header></header>
+  <noscript><nav class="container" aria-label="Main navigation"><a href="index.html">Home</a> · <a href="estimator.html">Estimator</a> · <a href="monthly-analysis.html">Monthly analysis</a> · <a href="optimization.html">Optimization</a> · <a href="weather-locations.html">Weather</a> · <a href="reports.html">Reports</a> · <a href="about.html">About</a></nav></noscript>
+  <div class="navigation-feedback" id="navigation-feedback" role="status" aria-live="polite" hidden><div class="container"></div></div>
+  <main id="main-content" data-page="weather-locations.html" tabindex="-1">
+<div class="container page-layout">
+  <header class="page-header"><h1>Weather &amp; locations</h1><p class="lede">The historical solar resource and current weather describe different time periods. They must not be mixed in annual estimates.</p></header>
+  <div class="notice" role="note"><p>Live Open-Meteo retrieval and the hourly fallback dataset are planned for the API integration milestone. The original monthly CSV is already available locally.</p></div>
+  <section class="section grid two" aria-label="Weather data">
+    <article class="card"><h2>2025 local dataset</h2><p>96 monthly records: eight cities, twelve months per city. Includes peak sun hours, average radiation, temperature, sunshine duration and cloud cover.</p><a class="button secondary" href="data/weather_monthly.csv" download>Download historical CSV</a></article>
+    <article class="card"><h2>Supported locations</h2><ul class="city-list"><li>Karachi</li><li>Lahore</li><li>Islamabad</li><li>Quetta</li><li>Peshawar</li><li>Bagh (AJK)</li><li>Multan</li><li>Faisalabad</li></ul><p class="city-attribution">Attribution: Open-Meteo Historical Weather API (2025). Original retrieval parameters require independent verification.</p></article>
+  </section>
+</div>
+  </main>
+  <footer class="site-footer" data-site-footer></footer>
+</body>
+</html>

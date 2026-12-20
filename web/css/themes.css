@@ -1,0 +1,47 @@
+/* Shared, semantic color roles. Only the variable values change with theme. */
+:root {
+  color-scheme: light;
+  --canvas: #f8f9f4;
+  --surface: #ffffff;
+  --surface-soft: #edf4ee;
+  --surface-sky: #e8f2f8;
+  --text: #182d27;
+  --muted: #4c6159;
+  --border: #d7e2d9;
+  --primary: #1b5942;
+  --primary-hover: #114632;
+  --on-primary: #ffffff;
+  --sun: #f5bc48;
+  --sun-ink: #493000;
+  --sky: #28739b;
+  --link: #165e86;
+  --focus: #1e6a96;
+  --warning-bg: #fff5d9;
+  --warning-ink: #674700;
+  --warning-border: #e3c16c;
+  --shadow: 0 12px 32px rgb(37 65 47 / 8%);
+  --nav-bg: #ffffff;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #152721;
+  --surface: #20352d;
+  --surface-soft: #293f34;
+  --surface-sky: #223c4b;
+  --text: #f1f5ec;
+  --muted: #bacdc3;
+  --border: #40594c;
+  --primary: #bce3bf;
+  --primary-hover: #d1efd1;
+  --on-primary: #123720;
+  --sun: #f7c65c;
+  --sun-ink: #493000;
+  --sky: #8cccee;
+  --link: #a1d7f1;
+  --focus: #f7c65c;
+  --warning-bg: #493b22;
+  --warning-ink: #ffe4a4;
+  --warning-border: #786338;
+  --shadow: 0 12px 32px rgb(0 0 0 / 16%);
+  --nav-bg: #20352d;
+}
