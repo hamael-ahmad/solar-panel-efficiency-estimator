@@ -12,9 +12,9 @@
 set -euo pipefail
 
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SOURCE_FILE="src/main.cpp"
+SOURCES=(src/main.cpp src/solar_engine.cpp src/engine_self_test.cpp src/weather_data.cpp src/input.cpp src/console_ui.cpp src/reports.cpp)
 OUTPUT_FILE="bin/solar_estimator"
-FLAGS=(-std=c++17 -Wall -Wextra -pedantic)
+FLAGS=(-std=c++17 -Wall -Wextra -pedantic -Iinclude)
 
 cd "$PROJECT_DIR"
 mkdir -p bin
@@ -25,7 +25,7 @@ echo "=============================================="
 
 if command -v g++ >/dev/null 2>&1; then
     echo "Compiler : $(command -v g++)"
-    g++ "${FLAGS[@]}" "$SOURCE_FILE" -o "$OUTPUT_FILE"
+    g++ "${FLAGS[@]}" "${SOURCES[@]}" -o "$OUTPUT_FILE"
 elif command -v flatpak-spawn >/dev/null 2>&1; then
     echo "Compiler : Flatpak SDK (host fallback)"
 
@@ -52,7 +52,7 @@ elif command -v flatpak-spawn >/dev/null 2>&1; then
             --ro-bind "$SDK_DIR/etc" /etc \
             --proc /proc --dev /dev \
             /usr/bin/g++ -std=c++17 -Wall -Wextra -pedantic \
-            src/main.cpp -o bin/solar_estimator
+            -Iinclude src/main.cpp src/solar_engine.cpp src/engine_self_test.cpp src/weather_data.cpp src/input.cpp src/console_ui.cpp src/reports.cpp -o bin/solar_estimator
     ' solar-build "$PROJECT_DIR" "$SDK_DIR"
 else
     echo "Error: no C++ compiler was found." >&2

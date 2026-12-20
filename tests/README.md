@@ -1,13 +1,15 @@
 # Test layout
 
-- `shared/calculation_cases.csv`: the three original console-v1.0 reference cases,
-  transcribed unchanged from the built-in self-test. These are baseline
-  regression cases, not independent physical model validation. Update them only
-  with an approved mathematical change.
-- `cpp/migration_smoke.py`: optional Python 3 standard-library test driver that
-  checks the original console workflows, the migrated paths, and dataset
-  preservation. It compiles no new calculation code; build the console first.
-- `web/`: reserved for web tests once the application is implemented.
+- `shared/calculation_cases.csv`: five shared Standard reference cases,
+  including corrected daily averages, the original annual energies, and
+  custom/zero performance ratio inputs. Relative display tolerance 0.1%.
+- `cpp/migration_smoke.py`: ten regression tests covering normal workflows,
+  migration paths, source/fallback identity, and the five shared cases.
+- `cpp/validation_regression.py`: nine edge-case tests, including malformed CSV,
+  input parsing, EOF, leap year, PR changes and non-destructive exports.
+- `cpp/standard_engine_tests.cpp`: direct numerical checks with synthetic
+  hand-calculated values and all 64 built-in city-direction combinations.
+- `web/`: reserved for later browser tests.
 
 From the repository root on Linux/macOS:
 
@@ -15,7 +17,11 @@ From the repository root on Linux/macOS:
 ./cpp/build.sh
 ./cpp/run.sh --test
 python3 tests/cpp/migration_smoke.py
+python3 tests/cpp/validation_regression.py
+g++ -std=c++17 -Wall -Wextra -pedantic -Icpp/include tests/cpp/standard_engine_tests.cpp cpp/src/solar_engine.cpp cpp/src/weather_data.cpp cpp/src/input.cpp -o cpp/bin/standard_engine_tests
+./cpp/bin/standard_engine_tests
 ```
 
-Known defects from the audit (strict CSV parsing, duplicate records, EOF handling
-and daily/annual averaging) are deliberately left unchanged during migration.
+Python is optional and required only for the regression test drivers.
+The fixtures are educational-model tests, not independent field-measurement
+validation of actual solar energy production.

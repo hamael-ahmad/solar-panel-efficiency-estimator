@@ -9,9 +9,9 @@ and a static browser application that use the same approved mathematical models.
 
 ## Status
 
-Milestone 2 — repository restructuring. The console v1.0 source and formulas are
-unchanged from the baseline. Missing tracked files have been restored from Git.
-The web directory is a scaffold only; website implementation is a later milestone.
+Milestone 3 — improved modular Standard console (v1.1). Missing tracked files
+were restored from Git in Milestone 2. Menu 10 adjusts the performance ratio.
+The web directory is a scaffold only; the Advanced model and website are later milestones.
 
 ## Run the console
 
@@ -35,7 +35,7 @@ From the repository root with `g++` on PATH:
 
 ```powershell
 New-Item -ItemType Directory -Force cpp/bin, cpp/runtime
-g++ -std=c++17 -Wall -Wextra -pedantic cpp/src/main.cpp -o cpp/bin/solar_estimator.exe
+g++ -std=c++17 -Wall -Wextra -pedantic -Icpp/include cpp/src/main.cpp cpp/src/solar_engine.cpp cpp/src/engine_self_test.cpp cpp/src/weather_data.cpp cpp/src/input.cpp cpp/src/console_ui.cpp cpp/src/reports.cpp -o cpp/bin/solar_estimator.exe
 if (!(Test-Path cpp/runtime/weather_monthly.csv)) {
     Copy-Item data/weather_monthly.csv cpp/runtime/weather_monthly.csv
 }
@@ -45,17 +45,20 @@ Push-Location cpp/runtime
 Pop-Location
 ```
 
-Alternatively compile `cpp/src/main.cpp` in a C++17 console project in an IDE,
+Alternatively compile all seven `.cpp` files under `cpp/src/` in a C++17
+console project in an IDE, add `cpp/include/` to the compiler include path,
 and set the program working directory to `cpp/runtime/` containing a copy of
 `data/weather_monthly.csv`. Windows instructions are provided for convenience;
-Milestone 2 was tested on Linux.
+Milestone 3 was tested on Linux.
 
 ## Working files
 
 The console reads and writes `weather_monthly.csv` and generates text reports
 in `cpp/runtime/`. The launcher creates the runtime dataset on first run from
 `data/weather_monthly.csv`. To import a different dataset, replace only the
-runtime CSV. Menu 7 exports to this working CSV, not the canonical dataset.
+runtime CSV, or choose menu 7 option 3 to import a file by path. The export
+option writes a new `weather_export.csv` (numbered suffix on collisions), never
+overwriting the working import or original dataset.
 
 The compiled executable is in `cpp/bin/`. Both `cpp/bin/` and `cpp/runtime/`
 are ignored by Git. The web fallback copy in `web/data/` matches the canonical
@@ -72,11 +75,12 @@ dataset.
 7. Weather CSV import/export
 8. Formulas and help
 9. Viva demonstration mode
+10. Performance ratio setting (0–1, default 0.85; recalculates latest analysis)
 0. Exit
 
 Eight offline city profiles: Karachi, Lahore, Islamabad, Quetta, Peshawar,
 Bagh (AJK), Multan and Faisalabad. Manual weather factors are reference only
-in v1.0. Live API access, adjustable performance ratio, financial and CO₂
+in v1.0. Live API access, financial and CO₂
 estimates, and an Advanced model are not yet implemented.
 
 ## Repository structure
@@ -89,8 +93,9 @@ tests/    Shared baseline vectors and console migration smoke tests
 docs/     Recovered guides, formulas, original report and screenshots
 ```
 
-The single original C++ file is located at `cpp/src/main.cpp`; splitting it
-into modules is deferred to the C++ improvement milestone.
+The C++ source is separated into main/menu routing, energy calculations,
+weather data and CSV, console interface, input helpers, reports and self-tests.
+Headers in `cpp/include/` define the interfaces and data structures.
 
 ## Documentation and testing
 
@@ -103,6 +108,8 @@ into modules is deferred to the C++ improvement milestone.
 - [Data and provenance](data/README.md)
 - [Current test instructions](tests/README.md)
 - [Migration report](docs/MILESTONE_2.md)
+- [Current Standard model](docs/STANDARD_MODEL_V1_1.md)
+- [Console improvements and test report](docs/MILESTONE_3.md)
 
 Historical documentation and screenshots have been kept unchanged; some
 commands and file paths in those documents refer to the old v1.0 structure.
@@ -118,5 +125,7 @@ authorized at this stage. GitHub remote and Pages configuration are deferred.
 
 This is an educational estimator, not a professional site survey. Historical
 solar data is labelled Open-Meteo (2025); its exact retrieval parameters still
-need verification. The original simplified tilt/direction formulas and existing
-validation limitations will be addressed in subsequent approved milestones.
+need verification. The original simplified tilt/direction factors remain intentionally unchanged,
+while daily averages now use calendar day weighting. Imported CSV timestamps
+and sources are labels, not independent verification of data provenance. The
+Advanced calculation model is subject to a future approval milestone.

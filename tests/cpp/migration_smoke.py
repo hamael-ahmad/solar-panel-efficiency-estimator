@@ -41,13 +41,12 @@ class MigrationTests(unittest.TestCase):
         directions = {"South": 1, "East": 4}
         with CASES.open(newline="", encoding="utf-8") as file:
             cases = list(csv.DictReader(file))
-        self.assertEqual(len(cases), 3)
+        self.assertEqual(len(cases), 5)
         for case in cases:
             with self.subTest(case=case["case"]), tempfile.TemporaryDirectory() as directory:
                 self.assertEqual(case["city"], "Islamabad")
-                self.assertEqual(float(case["performance_ratio"]), 0.85)
                 commands = (
-                    f"1\n3\n{case['panel_watts']}\n{case['panel_count']}\n"
+                    f"10\n{case['performance_ratio']}\n\n1\n3\n{case['panel_watts']}\n{case['panel_count']}\n"
                     f"{case['tilt_deg']}\n{directions[case['direction']]}\n\n0\n"
                 )
                 output = self.run_console(commands, directory)
@@ -68,7 +67,7 @@ class MigrationTests(unittest.TestCase):
             )
             for phrase in [
                 "DEMO MODE", "12-MONTH SIMULATION", "TILT-ANGLE OPTIMIZER",
-                "Best fixed tilt : 34 deg", "Best direction : South",
+                "Best fixed tilt : 33.68 deg", "Best direction : South",
                 "REPORT SAVED", "FORMULAS & HELP", "Goodbye!",
             ]:
                 self.assertIn(phrase, output)
@@ -108,10 +107,10 @@ class MigrationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             output = self.run_console("7\n2\n\n0\n0\n", directory)
             self.assertIn("WEATHER DATA EXPORTED", output)
-            exported = pathlib.Path(directory) / "weather_monthly.csv"
+            exported = pathlib.Path(directory) / "weather_export.csv"
             self.assertEqual(exported.read_bytes(), DATA.read_bytes())
             output = self.run_console(
-                "7\n1\n3\n\n0\n1\n9\n550\n10\n34\n1\n\n0\n", directory,
+                "7\n3\nweather_export.csv\n3\n\n0\n1\n9\n550\n10\n34\n1\n\n0\n", directory,
             )
             self.assertIn("Imported successfully", output)
             self.assertIn("7926.30", output)
@@ -164,7 +163,8 @@ class MigrationTests(unittest.TestCase):
             )
             self.assertEqual(result.returncode, 0)
             self.assertIn("WEATHER DATA EXPORTED", result.stdout)
-            self.assertEqual(working_file.read_bytes(), DATA.read_bytes())
+            self.assertEqual(working_file.read_text(), "custom user data\n")
+            self.assertEqual((work / "cpp/runtime/weather_export.csv").read_bytes(), DATA.read_bytes())
             self.assertEqual((work / "data/weather_monthly.csv").read_bytes(), DATA.read_bytes())
 
 

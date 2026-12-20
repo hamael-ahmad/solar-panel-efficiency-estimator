@@ -18,6 +18,8 @@ dataset until its provenance can be reproduced at the API milestone.
 
 The browser fallback copy is `../web/data/weather_monthly.csv`; it must match
 this file byte-for-byte. The runtime console CSV is copied into `cpp/runtime/`
-on the first launch; menu 7 can read or overwrite that working copy without
-changing the canonical data. Runtime copies need not match if a user imports
-a different file.
+on the first launch. Menu 7 can read that working file or another file by path;
+exports go to a unique separate `weather_export*.csv` file. Runtime copies need
+not match if a user imports a different file. The eight console built-ins are
+compiled reference values retained for offline use; tests verify their exports
+match the canonical dataset byte-for-byte.
